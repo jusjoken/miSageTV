@@ -1,0 +1,18 @@
+miStageTV - modern interface for SageTV
+
+This distribution contains modified SageTV STV material.
+SageTV is licensed under the Apache License, Version 2.0.
+Original project: https://github.com/google/sagetv
+Current source: https://github.com/jusjoken/sagetv
+Original source notices are retained in the supplied source files.
+
+Lucide and Feather icon notices:
+STVs/SageTV7/modern-v8-icons/LICENSE.txt
+(modern-v8-icons/LICENSE.txt in the source repository).
+
+Selected Gemstone theme images were supplied for reuse by Gemstone author
+jusjoken. Theme authors: JOrton and jusjoken. Source and asset descriptions:
+STVs/SageTV7/modern-v23-assets/README.txt
+(modern-v23-assets/README.txt in the source repository).
+
+SageTV and third-party product names remain the property of their owners.

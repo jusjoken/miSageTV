@@ -1,0 +1,15 @@
+Lucide icons
+https://github.com/lucide-icons/lucide
+Source revision: 92e9f3192b35c5ef10375626234e68bf29afde52
+
+The original SVG files are retained in svg/. See LICENSE.txt for the ISC
+license and the MIT license covering icons derived from Feather.
+
+The PNG files are local derivatives: 96x96, white strokes, transparent
+background. SageTV applies the appearance/focus color at runtime.
+No icon font, browser, SVG renderer, or network access is required at runtime.
+
+PNG conversion with ImageMagick 7:
+magick -background none -density 384 svg/house.svg -resize 96x96 -channel RGB -fill white -colorize 100 +channel PNG32:house.png
+
+Repeat the conversion for each SVG, retaining its base filename.

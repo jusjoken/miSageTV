@@ -1,0 +1,50 @@
+# Publish an explicit product/source allowlist, not local operational material.
+/*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/NOTICE
+!/SageTV7-modern-prototype-v55.xml
+!/miStageTV-v56.xml
+!/miStageTV-v57.xml
+!/miStageTV-v58.xml
+!/miStageTV-v58.stvi.xml
+!/modern-menu-v9.jar
+!/modern-sidebar-v14.jar
+!/modern-sidebar-v15.jar
+!/modern-dashboard-v51.jar
+!/modern-dashboard-layout-v51.jar
+!/modern-artwork-v41.jar
+!/modern-sidebar-artwork-v55.jar
+!/modern-v8-icons/
+!/modern-v19-assets/
+!/modern-v23-assets/
+!/modern-v29-assets/
+!/modern-v38-assets/
+!/modern-v40-assets/
+!/Themes/
+/Themes/*
+!/Themes/Modern Dark/
+!/Themes/Modern Light/
+!/Themes/Modern Dark V53/
+!/Themes/Modern Light V53/
+!/Themes/miStageTV Dark/
+!/Themes/miStageTV Light/
+!/helper/
+/helper/*
+!/helper/src/
+!/helper/test/
+!/helper/build-v55.sh
+!/tools/
+/tools/*
+!/tools/build-v56.py
+!/tools/build-v57.py
+!/tools/build-v58.py
+!/tools/build-stvi-tool.py
+!/tools/compare_stv.py
+!/tools/export-stvi.sh
+!/tools/install.ps1
+!/tools/package-v58.py
+!/tools/test_dashboard.py
+**/__pycache__/
+**/*.class
