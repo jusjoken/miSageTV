@@ -17,7 +17,8 @@ for name in ("LICENSE", "NOTICE"):
     files.append((base / name, "STVs/SageTV7/miStageTV/" + name))
 for folder in ("modern-v8-icons", "modern-v19-assets", "modern-v23-assets", "modern-v29-assets",
                "modern-v38-assets", "modern-v40-assets", "Themes/Modern Dark", "Themes/Modern Light",
-               "Themes/Modern Dark V53", "Themes/Modern Light V53", "Themes/miStageTV Dark", "Themes/miStageTV Light"):
+               "Themes/Modern Dark V53", "Themes/Modern Light V53", "Themes/miStageTV Dark", "Themes/miStageTV Light",
+               "Themes/miSageTV Dark", "Themes/miSageTV Light"):
     for path in sorted((base / folder).rglob("*")):
         if path.is_file():
             files.append((path, "STVs/SageTV7/" + path.relative_to(base).as_posix()))

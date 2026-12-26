@@ -77,6 +77,7 @@ public final class DashboardV51 {
         int revision;
         String error = "";
         String navigationFocus = "";
+        String navigationFocusKey = "";
         PhoenixV51.Result phoenix = new PhoenixV51.Result();
         final Map<String, PhoenixV51.Navigation> navigation = new HashMap<>();
         final Map<String, PhoenixV51.Count> counts = new LinkedHashMap<>();
@@ -203,6 +204,7 @@ public final class DashboardV51 {
         synchronized (state) {
             state.navigation.put(next.view, next);
             state.navigationFocus = PhoenixV51.PREFIX + next.view;
+            state.navigationFocusKey = next.focusKey;
         }
         invalidate(ui);
         tick(ui);
@@ -213,16 +215,23 @@ public final class DashboardV51 {
         List<String> order = sections(ui);
         order.retainAll(enabled(ui));
         Object nativeModel = component(ui).getRelatedContext().get("MiNativeMenu");
-        if (!(nativeModel instanceof MenuModel)) return Collections.emptyList();
-        MenuModel model = (MenuModel) nativeModel;
-        order.removeIf(section -> !section.startsWith(PhoenixV51.PREFIX)
-                && !"shortcuts".equals(section) && target(model, section).isEmpty());
+        MenuModel model = nativeModel instanceof MenuModel ? (MenuModel) nativeModel : null;
+        order = visibleRows(order, model, Boolean.TRUE.equals(
+                component(ui).getRelatedContext().get("MiDashboardStandalone")));
         State state = state(component(ui));
         synchronized (state) {
             if (state.phoenix.available)
                 order.removeIf(section -> section.startsWith(PhoenixV51.PREFIX)
                         && !state.phoenix.catalog.containsKey(section.substring(PhoenixV51.PREFIX.length())));
         }
+        return order;
+    }
+
+    static List<String> visibleRows(List<String> order, MenuModel model, boolean standalone) {
+        if (model == null && !standalone) return Collections.emptyList();
+        if (model == null) order.remove("shortcuts");
+        else order.removeIf(section -> !section.startsWith(PhoenixV51.PREFIX)
+                && !"shortcuts".equals(section) && target(model, section).isEmpty());
         return order;
     }
 
@@ -360,6 +369,7 @@ public final class DashboardV51 {
                 ZPseudoComp current;
                 synchronized (state) {
                     state.loading = false;
+                    state.needsRefresh = true;
                     current = state.active ? state.component.get() : null;
                 }
                 if (current != null) {
@@ -385,23 +395,22 @@ public final class DashboardV51 {
                 + "\"MiDashboardShortcut\")", null);
         Object section = source.get("GetVariableFromUIComponent(GetUIComponentForVariable(\"Focused\",true),"
                 + "\"MiDashboardSection\")", null);
+        int shelfPosition = focused && section instanceof String
+                && ((String) section).startsWith(PhoenixV51.PREFIX) && rows(ui).contains(section)
+                ? shelfPosition(source, section) : -1;
         source.get("RefreshArea(\"Dashboard Rows\")", null);
         source.get("RefreshArea(\"Dashboard Phoenix Notice\")", null);
+        if (shelfPosition >= 0) restoreShelfPosition(source, section, shelfPosition);
         State state = state(ui);
         Card navigationCard = null;
         synchronized (state) {
             if (!state.navigationFocus.isEmpty()) {
                 List<Card> cards = state.rows.get(state.navigationFocus);
                 if (cards != null && !cards.isEmpty()) {
-                    navigationCard = cards.get(0);
-                    for (Card candidate : cards) {
-                        if (!candidate.kind.startsWith("view")) {
-                            navigationCard = candidate;
-                            break;
-                        }
-                    }
+                    navigationCard = navigationCard(cards, state.navigationFocusKey);
                 }
                 state.navigationFocus = "";
+                state.navigationFocusKey = "";
             }
         }
         if (navigationCard != null && focusNavigation(source, navigationCard)) return;
@@ -416,11 +425,35 @@ public final class DashboardV51 {
             System.out.println("Modern STV: unable to restore dashboard focus after data refresh");
     }
 
+    static Card navigationCard(List<Card> cards, String key) {
+        for (Card card : cards) if (card.key.equals(key)) return card;
+        for (Card card : cards) if (!card.kind.startsWith("view")) return card;
+        return cards.get(0);
+    }
+
     static boolean focusNavigation(Source source, Card card) throws Exception {
         if (!Boolean.TRUE.equals(source.get(
                 "EnsureVisibilityForVariable(\"MiDashboardCard\",MiDashCandidate,0)", card))) return false;
         return Boolean.TRUE.equals(source.get(
                 "SetFocusForVariable(\"MiDashboardCardKey\",MiDashCandidate)", card.key));
+    }
+
+    static int shelfPosition(Source source, Object section) throws Exception {
+        String component = "GetUIComponentForVariable(\"MiDashboardSection\",MiDashCandidate)";
+        Object row = source.get("GetVariableFromUIComponent(" + component + ",\"TableRow\")", section);
+        Object scroll = source.get("GetVariableFromUIComponent(" + component + ",\"VScrollIndex\")", section);
+        if (!(row instanceof Number) || !(scroll instanceof Number))
+            throw new IllegalStateException("Unable to resolve dashboard shelf position");
+        int position = ((Number) row).intValue() - ((Number) scroll).intValue();
+        if (position < 0)
+            throw new IllegalStateException("Dashboard shelf is outside the visible page");
+        return position;
+    }
+
+    static void restoreShelfPosition(Source source, Object section, int position) throws Exception {
+        if (!Boolean.TRUE.equals(source.get(
+                "EnsureVisibilityForVariable(\"MiDashboardSection\",MiDashCandidate," + position + ")", section)))
+            throw new IllegalStateException("Unable to restore dashboard shelf position");
     }
 
     public static List<Card> cards(Object value, String section) {
@@ -645,6 +678,7 @@ public final class DashboardV51 {
 
     public static List<String> nodes(MenuModel model, String level) {
         List<String> result = SidebarV15.nodes(model, level);
+        result.remove("Sidebar Options");
         int appearance = result.indexOf("Appearance");
         if (appearance >= 0) result.set(appearance, "Theme");
         if (model != null && model.parent("Appearance").equals(level))
@@ -736,6 +770,8 @@ public final class DashboardV51 {
         }
         if ("sections".equals(page)) {
             List<String> result = sections(ui);
+            if (Boolean.TRUE.equals(component(ui).getRelatedContext().get("MiDashboardStandalone")))
+                result.remove("shortcuts");
             if (!"views".equals(mode(ui))) result.removeIf(key -> key.startsWith(PhoenixV51.PREFIX));
             else {
                 State state = state(component(ui));
@@ -754,6 +790,8 @@ public final class DashboardV51 {
         }
         if ("reset".equals(page)) return Arrays.asList("cancel", "confirm");
         List<String> result = new ArrayList<>(Arrays.asList("presentation", "sections", "shortcuts"));
+        if (Boolean.TRUE.equals(component(ui).getRelatedContext().get("MiDashboardStandalone")))
+            result.remove("shortcuts");
         if ("views".equals(mode(ui))) result.add("views");
         result.addAll(Arrays.asList("batch", "refresh", "reset"));
         return result;

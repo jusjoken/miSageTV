@@ -2,6 +2,7 @@
 /*
 !/.gitignore
 !/README.md
+!/VERSION
 !/LICENSE
 !/NOTICE
 !/SageTV7-modern-prototype-v55.xml
@@ -16,6 +17,9 @@
 !/modern-dashboard-layout-v51.jar
 !/modern-artwork-v41.jar
 !/modern-sidebar-artwork-v55.jar
+!/ui/
+/ui/*
+!/ui/miSageTV.xml
 !/modern-v8-icons/
 !/modern-v19-assets/
 !/modern-v23-assets/
@@ -30,16 +34,36 @@
 !/Themes/Modern Light V53/
 !/Themes/miStageTV Dark/
 !/Themes/miStageTV Light/
+!/Themes/miSageTV Dark/
+!/Themes/miSageTV Light/
 !/helper/
 /helper/*
 !/helper/src/
 !/helper/test/
 !/helper/build-v55.sh
+!/helper/build-gemstone-proof-v2.sh
+!/helper/build-gemstone-proof-v3.sh
+!/helper/build-gemstone-proof-v4.sh
+!/helper/build-gemstone-proof-v5.sh
+!/helper/build-gemstone-proof-v7.sh
+!/helper/build-gemstone-dashboard-v8.sh
 !/tools/
 /tools/*
 !/tools/build-v56.py
 !/tools/build-v57.py
 !/tools/build-v58.py
+!/tools/stv_source.py
+!/tools/build-stock.py
+!/tools/build-gemstone.py
+!/tools/test_targets.py
+!/tools/build-gemstone-proof-v2.py
+!/tools/build-gemstone-proof-v3.py
+!/tools/build-gemstone-proof-v4.py
+!/tools/build-gemstone-proof-v5.py
+!/tools/build-gemstone-proof-v7.py
+!/tools/test-gemstone-proof-v7.py
+!/tools/build-gemstone-icon-catalogue.py
+!/tools/GemstoneIconLookup.java
 !/tools/build-stvi-tool.py
 !/tools/compare_stv.py
 !/tools/export-stvi.sh

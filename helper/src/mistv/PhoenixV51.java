@@ -24,14 +24,22 @@ final class PhoenixV51 {
         final List<String> path;
         final List<String> labels;
         final int offset;
+        final Navigation parent;
+        final String focusKey;
         Navigation(String view, List<String> path, int offset) {
             this(view, path, offset, Collections.emptyList());
         }
         Navigation(String view, List<String> path, int offset, List<String> labels) {
+            this(view, path, offset, labels, null, "");
+        }
+        Navigation(String view, List<String> path, int offset, List<String> labels,
+                Navigation parent, String focusKey) {
             this.view = view;
             this.path = Collections.unmodifiableList(new ArrayList<>(path));
             this.offset = offset;
             this.labels = Collections.unmodifiableList(new ArrayList<>(labels));
+            this.parent = parent;
+            this.focusKey = focusKey;
         }
     }
 
@@ -229,12 +237,18 @@ final class PhoenixV51 {
         int count = ((Number) source.get("phoenix_umb_GetChildCount(MiDashCandidate)", folder)).intValue();
         int start = Math.min(cursor.offset, Math.max(0, count - 1));
         List<DashboardV51.Card> cards = new ArrayList<>();
-        if (!cursor.path.isEmpty())
+        if (!cursor.path.isEmpty()) {
+            Navigation parent = cursor.parent == null
+                    ? new Navigation(cursor.view, cursor.path.subList(0, cursor.path.size() - 1), 0,
+                            labels.subList(0, labels.size() - 1)) : cursor.parent;
             cards.add(navigation("Back to parent", "viewparent",
-                    new Navigation(cursor.view, cursor.path.subList(0, cursor.path.size() - 1), 0,
-                            labels.subList(0, labels.size() - 1))));
+                    new Navigation(parent.view, parent.path, parent.offset, parent.labels, parent.parent,
+                            PREFIX + cursor.view + "/" + parent.path + "/"
+                                    + cursor.path.get(cursor.path.size() - 1))));
+        }
         if (start > 0) cards.add(navigation("Previous items", "viewprevious",
-                new Navigation(cursor.view, cursor.path, Math.max(0, start - pageSize), labels)));
+                new Navigation(cursor.view, cursor.path, Math.max(0, start - pageSize), labels,
+                        cursor.parent, "")));
         int end = (int) Math.min(count, (long) start + pageSize);
         for (int index = start; index < end; index++) {
             Object child = source.get("phoenix_umb_GetChild(MiDashCandidate," + index + ")", folder);
@@ -250,7 +264,7 @@ final class PhoenixV51 {
                 path.add(id);
                 List<String> childLabels = new ArrayList<>(labels);
                 childLabels.add(title.isEmpty() ? id : title);
-                value = new Navigation(cursor.view, path, 0, childLabels);
+                value = new Navigation(cursor.view, path, 0, childLabels, cursor, "");
                 kind = "folder";
             } else if (yes(source, "IsMediaFileObject", nativeItem)) {
                 kind = yes(source, "IsMusicFile", nativeItem) ? "music"
@@ -288,7 +302,7 @@ final class PhoenixV51 {
                     0, art, poster, badge, frameText, seriesInHeading));
         }
         if (end < count) cards.add(navigation("More items", "viewnext",
-                new Navigation(cursor.view, cursor.path, end, labels)));
+                new Navigation(cursor.view, cursor.path, end, labels, cursor.parent, "")));
         return Collections.unmodifiableList(cards);
     }
 

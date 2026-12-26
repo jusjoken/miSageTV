@@ -1,4 +1,6 @@
 import os
+import re
+from decimal import Decimal
 from pathlib import Path
 import unittest
 import xml.etree.ElementTree as ET
@@ -11,7 +13,7 @@ NS = "{urn:tv.sage/stv}"
 
 class SidebarBehaviorTest(unittest.TestCase):
     def setUp(self):
-        self.root = ET.parse(os.environ.get("MISTAGE_STV", BASE / "miStageTV-v58.xml")).getroot()
+        self.root = ET.parse(os.environ.get("MISTAGE_STV", BASE / "ui/miSageTV.xml")).getroot()
         self.widgets = {node.get("Sym"): node for node in self.root.iter() if node.get("Sym")}
 
     def test_home_toggles_without_menu_navigation(self):
@@ -47,12 +49,20 @@ class SidebarBehaviorTest(unittest.TestCase):
         self.assertIn(self.widgets["MISTV12-26"], list(self.widgets["MISTV17-1"]))
 
     def test_branding_and_dashboard_destination_preserved(self):
-        self.assertTrue(any(node.tag == NS + "Text" and node.get("Name") == "miStageTV"
-                            for node in self.root.iter()))
+        self.assertEqual(self.widgets["MISTV65-1"].get("Name"), "MenuTitle")
+        self.assertEqual(self.widgets["MISTV65-1"].findtext(NS + "Value"), '"miSageTV"')
         self.assertIn('"Dashboard"', self.widgets["MISTV5-38"].get("Name"))
         self.assertEqual(self.widgets["MISTV5-49"].find(NS + "Menu").get("Ref"), "0")
         self.assertEqual(self.widgets["MISTV50-5"].get("Name"),
                          'mistv_SidebarArtworkV55_image(gBGMainMenuSubmenuImage, GetUIComponentForVariable("MiSidebar", true))')
+
+    def test_dashboard_references_native_header_for_ui_mods(self):
+        graph = canonical_graph(self.root)
+        self.assertIn("OPUS4A-125440", graph["MISTV9-2"][3])
+        self.assertIn("OPUS4A-125444", graph["MISTV9-2"][3])
+        self.assertEqual(self.widgets["MISTV9-2"].findtext(NS + "FixedHeight"), "1.0")
+        self.assertNotEqual(self.widgets["MISTV9-2"].findtext(NS + "MouseTransparency"), "true")
+        self.assertNotIn("MISTV16-155", graph)
 
     def test_guide_context_geometry_is_updated_before_refresh(self):
         changed = self.widgets["MISTV12-28"]
@@ -78,6 +88,56 @@ class SidebarBehaviorTest(unittest.TestCase):
         self.assertEqual(wrapper.findtext(NS + "IgnoreThemeProps"), "true")
         self.assertEqual(self.widgets["MISTV17-155"].findtext(NS + "FixedHeight"), "1.0")
 
+    def test_fully_visible_shelf_count_fits_the_scroll_viewport(self):
+        rows = int(self.widgets["MISTV17-153"].findtext(NS + "NumRows"))
+        heights = re.findall(r"\d*\.\d+", self.widgets["MISTV58-1"].findtext(NS + "FixedHeight"))
+        shelf_height = max(map(Decimal, heights))
+        self.assertLessEqual(rows * shelf_height, Decimal(1))
+        self.assertGreater((rows + 1) * shelf_height, Decimal(1))
+
+    def test_dashboard_reclaims_gutter_without_covering_the_rail(self):
+        content = self.widgets["MISTV4-20"]
+        self.assertIn("0.05 + MiSidebarEdgeWidth", content.findtext(NS + "AnchorX"))
+        self.assertIn("0.95 - MiSidebarEdgeWidth", content.findtext(NS + "FixedWidth"))
+        for symbol in ("MISTV9-2", "MISTV17-148"):
+            panel = self.widgets[symbol]
+            gap = Decimal(panel.findtext(NS + "AnchorX"))
+            width = Decimal(panel.findtext(NS + "FixedWidth"))
+            self.assertGreater(gap, 0)
+            self.assertLessEqual(gap, Decimal("0.015"))
+            self.assertGreaterEqual(width, Decimal("0.95"))
+            self.assertLessEqual(gap + width, 1)
+
+    def test_expanded_footer_reserves_space_and_only_options_is_focusable(self):
+        footer = self.widgets["MISTV64-2"]
+        condition = self.widgets["MISTV64-1"]
+        self.assertEqual(condition.get("Name"), "MiSidebarExpanded")
+        self.assertIn(footer, list(condition))
+        self.assertEqual(len(list(footer.iter(NS + "Item"))), 1)
+        self.assertEqual(self.widgets["MISTV64-8"].get("Name"), "MiSidebarFooter")
+        self.assertIn('"miSageTV v:"', self.widgets["MISTV64-5"].get("Name"))
+        self.assertIn("MiSageTVVersion", self.widgets["MISTV64-5"].get("Name"))
+        self.assertNotIn("MISTV64-27", self.widgets)
+        close = self.widgets["MISTV12-26"]
+        symbols = [child.get("Sym") for child in close]
+        self.assertEqual(symbols, ["MISTV12-27", "MISTV12-28", "MISTV64-28", "MISTV64-29"])
+        self.assertIn('SetFocusForVariable("MiSidebarFooter",true)',
+                      self.widgets["MISTV64-29"].get("Name"))
+        self.assertIn('FindWidgetBySymbol("MISTV12-4")', self.widgets["MISTV64-15"].get("Name"))
+        table = self.widgets["MISTV5-34"]
+        self.assertEqual(table.findtext(NS + "FixedHeight"), "=If(MiSidebarExpanded, 0.68, 0.76)")
+        self.assertLessEqual(Decimal(table.findtext(NS + "AnchorY")) + Decimal("0.68"),
+                             Decimal(footer.findtext(NS + "AnchorY")))
+        self.assertLessEqual(Decimal(footer.findtext(NS + "AnchorY"))
+                             + Decimal(footer.findtext(NS + "FixedHeight")), 1)
+        self.assertIn('SetFocusForVariable("MiSidebarFooter",true)', self.widgets["MISTV64-24"].get("Name"))
+        self.assertIn("MiSidebarItems", self.widgets["MISTV64-17"].get("Name"))
+        for symbol in ("MISTV64-17", "MISTV64-20"):
+            expression = self.widgets[symbol].get("Name")
+            self.assertLess(expression.index("EnsureVisibilityForVariable"),
+                            expression.index('SetFocusForVariable("MiSidebarNode"'))
+            self.assertIn('SetFocusForVariable("MiSidebar",true)', expression)
+
     def test_scrollbar_markers_belong_to_transparent_components_not_shapes(self):
         for panel_sym, shape_sym, marker_sym in (
                 ("MISTV58-2", "MISTV28-24", "MISTV28-25"),
@@ -92,6 +152,28 @@ class SidebarBehaviorTest(unittest.TestCase):
             self.assertEqual(wrapper.findtext(NS + "IgnoreThemeProps"), "true")
             self.assertEqual(shape.findtext(NS + "FixedWidth"), "1.0")
             self.assertEqual(shape.findtext(NS + "FixedHeight"), "1.0")
+
+    def test_settings_use_native_translucent_panels_and_button_themes(self):
+        for panel in ("MISTV13-24", "MISTV17-56"):
+            self.assertFalse(self.widgets[panel].findall(NS + "Shape"))
+            self.assertTrue(any(theme.get("Ref") == "10107"
+                                for theme in self.widgets[panel].findall(NS + "Theme")))
+        for image in ("MISTV13-12", "MISTV17-44"):
+            self.assertEqual(self.widgets[image].findtext(NS + "ForegroundAlpha"), "0.6")
+        for item, text in (("MISTV19-46", "MISTV19-52"),
+                           ("MISTV19-25", "MISTV19-31"),
+                           ("MISTV19-35", "MISTV19-41")):
+            self.assertEqual(self.widgets[item].findtext(NS + "IgnoreThemeProps"), "true")
+            self.assertEqual(self.widgets[item].find(NS + "Conditional").get("Ref"), "32395")
+            self.assertEqual(self.widgets[item].findtext(NS + "FixedHeight"), "0.06")
+            self.assertEqual(self.widgets[item].findtext(NS + "AnchorY"),
+                             "0.84" if item == "MISTV19-35" else "0.92")
+            self.assertFalse(list(self.widgets[item].iter(NS + "Shape")))
+            self.assertEqual(self.widgets[text].find(NS + "Theme").get("Ref"), "4874")
+        for title in ("MISTV12-7", "MISTV17-60"):
+            self.assertEqual(self.widgets[title].find(NS + "Theme").get("Ref"), "10113")
+            self.assertEqual(self.widgets[title].findtext(NS + "IgnoreThemeProps"), "false")
+            self.assertIsNone(self.widgets[title].find(NS + "FontStyle"))
 
 
 class CanonicalGraphTest(unittest.TestCase):

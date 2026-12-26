@@ -226,7 +226,79 @@ public final class PhoenixV51Test {
             if (e.startsWith("SetFocus")) return visible[0];
             throw new AssertionError(e);
         }, cards.get(1)), "Virtualized navigation focus regression");
+        shelfPosition();
+        parentFocus();
+        check(!DashboardV51.nodes(null, "Root").contains("Sidebar Options"),
+                "Sidebar options must not appear in the fallback menu");
         System.out.println("PASS: episode captions, folder-label breadcrumbs, arbitrary batches, windows, poster roles/fallbacks, episode art, badges, exact counts, cancellation, cycles, visibility/sort, optional gates and navigation focus");
+    }
+
+    private static void shelfPosition() throws Exception {
+        String section = "phoenix:test";
+        for (int slot = 0; slot < 2; slot++) {
+            final int expected = slot;
+            final boolean[] refreshed = {false};
+            DashboardV51.Source source = (expression, candidate) -> {
+                check(section.equals(candidate), "Use the outer shelf, not its nested card table");
+                if (expression.endsWith(",\"TableRow\")")) return 5;
+                if (expression.endsWith(",\"VScrollIndex\")")) return refreshed[0] ? 5 : 5 - expected;
+                check(expression.equals("EnsureVisibilityForVariable(\"MiDashboardSection\",MiDashCandidate,"
+                        + expected + ")"), "Restore the slot captured before refresh");
+                return true;
+            };
+            int position = DashboardV51.shelfPosition(source, section);
+            refreshed[0] = true;
+            DashboardV51.restoreShelfPosition(source, section, position);
+        }
+        try {
+            DashboardV51.restoreShelfPosition((expression, candidate) -> false, section, 1);
+            throw new AssertionError("Failed shelf restoration must be reported");
+        } catch (IllegalStateException expected) {
+            check(expected.getMessage().contains("restore"), "Restoration failure");
+        }
+    }
+
+    private static void parentFocus() throws Exception {
+        for (int offset : Arrays.asList(0, 2)) {
+            Fake source = new Fake();
+            for (int i = 0; i < 3; i++) source.root.children.add(new Node("Left " + i, i + 1));
+            Node series = new Node("Charmed", null);
+            series.grouper = "season";
+            Node season = new Node("Season 05", null);
+            season.children.add(new Node("Episode", 1));
+            series.children.add(season);
+            source.root.children.add(series);
+            source.root.children.add(new Node("Right", 4));
+            PhoenixV51.Navigation root = new PhoenixV51.Navigation("test", Collections.emptyList(), offset);
+            List<DashboardV51.Card> roots = PhoenixV51.view(root, source, new HashMap<>(), new HashMap<>(), 12);
+            DashboardV51.Card charmed = roots.stream().filter(card -> "Charmed".equals(card.title))
+                    .findFirst().get();
+            List<DashboardV51.Card> seasons = PhoenixV51.view((PhoenixV51.Navigation) charmed.value,
+                    source, new HashMap<>(), new HashMap<>(), 12);
+            DashboardV51.Card seasonCard = seasons.get(1);
+            List<DashboardV51.Card> episodes = PhoenixV51.view((PhoenixV51.Navigation) seasonCard.value,
+                    source, new HashMap<>(), new HashMap<>(), 12);
+            PhoenixV51.Navigation backToSeries = (PhoenixV51.Navigation) episodes.get(0).value;
+            check(seasonCard.key.equals(backToSeries.focusKey), "Restore the season exited, not its neighbor");
+            seasons = PhoenixV51.view(backToSeries, source, new HashMap<>(), new HashMap<>(), 12);
+            check(DashboardV51.navigationCard(seasons, backToSeries.focusKey).key.equals(seasonCard.key),
+                    "Parent season selection must skip the Back card");
+            PhoenixV51.Navigation backToRoot = (PhoenixV51.Navigation) seasons.get(0).value;
+            check(backToRoot.path.isEmpty() && backToRoot.offset == offset,
+                    "Return to the original parent page");
+            roots = PhoenixV51.view(backToRoot, source, new HashMap<>(), new HashMap<>(), 12);
+            DashboardV51.Card restored = DashboardV51.navigationCard(roots, backToRoot.focusKey);
+            check(restored.key.equals(charmed.key), "Root must restore Charmed instead of its left neighbor");
+            check(DashboardV51.focusNavigation((expression, candidate) -> {
+                if (expression.startsWith("EnsureVisibility")) return candidate == restored;
+                check(charmed.key.equals(candidate), "Focus must use the exited folder's stable key");
+                return true;
+            }, restored), "Restore the actual parent poster focus");
+            check(DashboardV51.navigationCard(roots, "").key.equals(roots.get(offset > 0 ? 1 : 0).key),
+                    "Forward navigation must retain its first-content behavior");
+            check(DashboardV51.navigationCard(roots, "removed").key.equals(
+                    DashboardV51.navigationCard(roots, "").key), "Removed folders retain existing fallback");
+        }
     }
 
     private static void check(boolean value, String message) {
