@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Module xmlns="urn:tv.sage/stv" Name="default" PersistentPrimaryRefs="true">
+ <Hook Name="STVImported" Sym="MISTVPLUGINSTOCK-1">
+  <Action Name="mistv_PluginImportGuard_apply(GetUIContextName(), &quot;stock&quot;)" Sym="MISTVPLUGINSTOCK-2"/>
+  <Action Name="ReturnValue = &quot;AutoCleanupSTVImportedHook&quot;" Sym="MISTVPLUGINSTOCK-3"/>
+ </Hook>
+</Module>

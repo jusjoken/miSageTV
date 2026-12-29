@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
-if [ "$#" -ne 4 ]; then
-    echo "Usage: bash tools/export-stvi.sh /path/to/sagetv updated.xml output.stvi.xml /path/to/new-scratch" >&2
+if [ "$#" -lt 4 ] || [ "$#" -gt 5 ]; then
+    echo "Usage: bash tools/export-stvi.sh /path/to/sagetv updated.xml output.stvi.xml /path/to/new-scratch [base.xml]" >&2
     exit 2
 fi
 core=$(realpath "$1")
 updated=$(realpath "$2")
 output=$(realpath -m "$3")
 scratch=$(realpath -m "$4")
+base=$(realpath "${5:-$core/stvs/SageTV7/SageTV7.xml}")
 here=$(cd "$(dirname "$0")" && pwd)
 java_bin="${JAVA_HOME:?Set JAVA_HOME to JDK 11}/bin"
 if [ -e "$output" ] || [ -e "$scratch" ]; then
@@ -24,6 +25,6 @@ mkdir -p "$scratch/classes" "$scratch/runtime"
 (
     cd "$scratch/runtime"
     "$java_bin/java" -Xmx1024m -cp "$scratch/classes:$cp" sage.MiStageTVSTViTool \
-        "$core/stvs/SageTV7/SageTV7.xml" "$updated" "$output"
+        "$base" "$updated" "$output"
 )
 test -s "$output"

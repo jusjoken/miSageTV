@@ -64,6 +64,15 @@ class SidebarBehaviorTest(unittest.TestCase):
         self.assertNotEqual(self.widgets["MISTV9-2"].findtext(NS + "MouseTransparency"), "true")
         self.assertNotIn("MISTV16-155", graph)
 
+    def test_hidden_sidebar_header_menu_uses_home(self):
+        graph = canonical_graph(self.root)
+        self.assertIn("MISTV66-1", graph["OPUS4A-180380"][3])
+        self.assertIn("hide_collapsed_sidebar", graph["MISTV66-1"][1])
+        self.assertIn("MiContent == true", graph["MISTV66-1"][1])
+        self.assertEqual(self.widgets["MISTV66-2"].findtext(NS + "FixedWidth"), "0.16")
+        self.assertEqual(self.widgets["MISTV66-2"].findtext(NS + "ZOffset"), "1")
+        self.assertEqual(graph["MISTV66-6"][1], 'SageCommand("Home")')
+
     def test_guide_context_geometry_is_updated_before_refresh(self):
         changed = self.widgets["MISTV12-28"]
         guide = changed[0]
@@ -82,9 +91,9 @@ class SidebarBehaviorTest(unittest.TestCase):
         cell = self.widgets["MISTV17-154"]
         wrapper = cell.find(NS + "Panel")
         self.assertIsNotNone(wrapper)
-        self.assertIn(self.widgets["MISTV28-6"], list(wrapper))
-        self.assertEqual(wrapper.findtext(NS + "FixedHeight"),
-                         '=If(MiDashboardSection == "shortcuts", 0.16, 0.43)')
+        self.assertIn(self.widgets["MISTV17-155"], list(wrapper))
+        self.assertIn('0.50, 0.38', wrapper.findtext(NS + "FixedHeight"))
+        self.assertNotIn("MISTV28-5", self.widgets)
         self.assertEqual(wrapper.findtext(NS + "IgnoreThemeProps"), "true")
         self.assertEqual(self.widgets["MISTV17-155"].findtext(NS + "FixedHeight"), "1.0")
 
@@ -106,7 +115,12 @@ class SidebarBehaviorTest(unittest.TestCase):
             self.assertGreater(gap, 0)
             self.assertLessEqual(gap, Decimal("0.015"))
             self.assertGreaterEqual(width, Decimal("0.95"))
-            self.assertLessEqual(gap + width, 1)
+            self.assertEqual(gap + width, 1)
+        configure = self.widgets["MISTV17-126"]
+        self.assertEqual(configure.findtext(NS + "AnchorX"), "1.0")
+        cell_width = Decimal(self.widgets["MISTV17-154"].findtext(NS + "FixedWidth"))
+        track_width = Decimal(self.widgets["MISTV28-19"].findtext(NS + "FixedWidth"))
+        self.assertEqual(cell_width + track_width, 1)
 
     def test_expanded_footer_reserves_space_and_only_options_is_focusable(self):
         footer = self.widgets["MISTV64-2"]

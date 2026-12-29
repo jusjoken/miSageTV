@@ -299,7 +299,8 @@ public final class DashboardV51 {
                 Source source = source(ui);
                 Map<String, List<Card>> result = build(enabled, source);
                 PhoenixV51.Result phoenix = PhoenixV51.load(mode, enabled(ui), result, navigation,
-                        source, PhoenixV51.installed(), pageSize);
+                        source, PhoenixV51.installed(), pageSize, Boolean.TRUE.equals(
+                                ui.getRelatedContext().get("MiDashboardStandalone")));
                 synchronized (state) {
                     if (revision == state.revision) {
                         state.rows = phoenix.rows;
@@ -799,10 +800,13 @@ public final class DashboardV51 {
 
     public static String settingText(Object ui, String page, String key, MenuModel model) throws Exception {
         if (key == null) return "";
+        boolean gemstone = ui instanceof ZPseudoComp && Boolean.TRUE.equals(
+                component(ui).getRelatedContext().get("MiDashboardStandalone"));
         if ("batch".equals(key) && "Main".equals(page)) return "Phoenix items per batch: " + pageSize(ui);
         if ("presentation".equals(page))
             return (mode(ui).equals(key) ? "[ON] " : "") + ("standard".equals(key) ? "SageTV Dashboard"
-                    : "fanart".equals(key) ? "SageTV Fanart Dashboard" : "Phoenix Views Dashboard");
+                    : "fanart".equals(key) ? "SageTV Fanart Dashboard"
+                    : gemstone ? "Phoenix Views and Gemstone Flows" : "Phoenix Views Dashboard");
         if ("views".equals(page)) {
             if ("view-status".equals(key)) return "No Phoenix views loaded - close settings to refresh";
             return (selectedViews(ui).contains(key) ? "[ON] " : "[OFF] ") + heading(ui, key);
@@ -818,6 +822,7 @@ public final class DashboardV51 {
             return ("Root".equals(parent) ? "" : model.label(parent) + " > ") + model.label(key)
                     + ("add".equals(page) && shortcuts(ui, model).contains(key) ? " [selected]" : "");
         }
+        if (gemstone && "views".equals(key)) return "Phoenix views and Gemstone flows: selection";
         for (String[] label : new String[][] {{"sections", "Sections: visibility and order"},
                 {"presentation", "Dashboard style"}, {"views", "Phoenix views: selection"},
                 {"shortcuts", "Shortcuts: selection and order"}, {"refresh", "Refresh dashboard"},
@@ -837,7 +842,9 @@ public final class DashboardV51 {
         if ("views".equals(page)) {
             State state = state(component(ui));
             synchronized (state) {
-                return state.phoenix.catalog.size() + " visible views, alphabetically sorted. "
+                boolean gemstone = Boolean.TRUE.equals(component(ui).getRelatedContext().get("MiDashboardStandalone"));
+                return state.phoenix.catalog.size() + (gemstone ? " visible views and flows" : " visible views")
+                        + ", alphabetically sorted. "
                         + "OK: select. Sections: hide/reorder. Close to load.";
             }
         }

@@ -32,6 +32,10 @@ public final class PhoenixV51Test {
             if (e.startsWith("phoenix_umb_GetLabel")) return "z".equals(candidate) ? "Zulu" : "alpha";
             if (e.startsWith("phoenix_umb_GetName")) return candidate;
             if (e.startsWith("phoenix_umb_CreateView")) return root;
+            if (e.equals("Gemstone_Flow_GetFlows()")) return Arrays.asList("flow1", "broken");
+            if (e.startsWith("Gemstone_Flow_GetFlowName")) return candidate;
+            if (e.startsWith("Gemstone_Flow_GetFlowSource")) return "configured";
+            if (e.startsWith("Gemstone_Source_LoadView")) return e.contains("broken") ? null : root;
             if (e.startsWith("phoenix_umb_GetGroupers")) return Collections.singletonList(node.grouper);
             if (e.startsWith("phoenix_umb_IsFolder")) return node.media == null;
             if (e.startsWith("phoenix_umb_GetChildCount")) return node.children.size();
@@ -63,6 +67,71 @@ public final class PhoenixV51Test {
             if (e.startsWith("phoenix_fanart_")) return null;
             if (e.startsWith("phoenix_media_GetThumbnail")) return null;
             throw new AssertionError("Unexpected source query " + e);
+        }
+    }
+
+    private static void flowDefaults() throws Exception {
+        String[][] cases = {
+            {"360 Flow", "gemstone.source.videosbygenre"},
+            {"Simplified Flow", "gemstone.source.allTVseasons"},
+            {"Inline Flow", "gemstone.source.allTV"},
+            {"Dual Flow", "gemstone.source.allTV"},
+            {"Stage Flow", "gemstone.source.allMovies"}
+        };
+        for (String[] test : cases) {
+            String[] configured = {"Option not Found"};
+            List<String> operations = new ArrayList<>();
+            DashboardV51.Source source = (e, item) -> {
+                operations.add(e);
+                if (e.startsWith("Gemstone_Flow_GetFlowSource")) return configured[0];
+                if (e.startsWith("Gemstone_Flow_GetFlowType")) return test[0];
+                if (e.startsWith("Gemstone_Flow_IsValidSource"))
+                    return e.equals("Gemstone_Flow_IsValidSource(\"" + test[1] + "\",true)");
+                if (e.startsWith("Gemstone_Flow_SetFlowSource")) {
+                    check(e.equals("Gemstone_Flow_SetFlowSource(\"new-flow\",\"" + test[1] + "\")"),
+                            "Wrong default flow source");
+                    configured[0] = test[1];
+                    return null;
+                }
+                throw new AssertionError("Unexpected flow query " + e);
+            };
+            PhoenixV51.initializeFlowSource(source, "new-flow");
+            check(configured[0].equals(test[1]), "Unopened flow did not receive its native default");
+            operations.clear();
+            PhoenixV51.initializeFlowSource(source, "new-flow");
+            check(operations.size() == 1, "Existing flow source must not be overwritten");
+        }
+        Fake fake = new Fake();
+        fake.root.children.add(new Node("First movie", 1));
+        String[] configured = {""};
+        DashboardV51.Source firstUse = (e, item) -> {
+            if (e.startsWith("Gemstone_Flow_GetFlowSource")) return configured[0];
+            if (e.startsWith("Gemstone_Flow_GetFlowType")) return "Stage Flow";
+            if (e.startsWith("Gemstone_Flow_IsValidSource")) return true;
+            if (e.startsWith("Gemstone_Flow_SetFlowSource")) {
+                configured[0] = "gemstone.source.allMovies";
+                return null;
+            }
+            if (e.startsWith("Gemstone_Source_LoadView"))
+                check("gemstone.source.allMovies".equals(configured[0]), "Flow must be initialized before loading");
+            return fake.get(e, item);
+        };
+        List<DashboardV51.Card> cards = PhoenixV51.view(
+                new PhoenixV51.Navigation("gemstone:new-flow", Collections.emptyList(), 0),
+                firstUse, new HashMap<>(), new HashMap<>(), 12);
+        check(cards.size() == 1 && "First movie".equals(cards.get(0).title),
+                "Unopened flow must load its dashboard row");
+        DashboardV51.Source unavailable = (e, item) -> {
+            if (e.startsWith("Gemstone_Flow_GetFlowSource")) return "";
+            if (e.startsWith("Gemstone_Flow_GetFlowType")) return "Stage Flow";
+            if (e.startsWith("Gemstone_Flow_IsValidSource")) return false;
+            throw new AssertionError("Unavailable source must not be saved: " + e);
+        };
+        try {
+            PhoenixV51.initializeFlowSource(unavailable, "new-flow");
+            throw new AssertionError("Unavailable default source was accepted");
+        } catch (IllegalStateException expected) {
+            check(expected.getMessage().contains("gemstone.source.allMovies"), "Missing source not reported");
         }
     }
 
@@ -131,6 +200,7 @@ public final class PhoenixV51Test {
 
     public static void main(String[] args) throws Exception {
         nativeBadges();
+        flowDefaults();
         captions();
         breadcrumbs();
         captionPolicy();
@@ -186,6 +256,26 @@ public final class PhoenixV51Test {
                 nativeRows, Collections.emptyMap(), source, true, 12);
         check(new ArrayList<>(loaded.catalog.keySet()).equals(Arrays.asList("a", "b", "z")),
                 "Chooser must filter visibility and sort label with ID tie-break");
+        check(!source.reads.containsKey("Gemstone_Flow_GetFlows()"), "Stock must not query Gemstone");
+        PhoenixV51.Result gemstone = PhoenixV51.load("views",
+                Arrays.asList("phoenix:gemstone:flow1", "phoenix:gemstone:broken"),
+                nativeRows, Collections.emptyMap(), source, true, 12, true);
+        check("Flow: flow1".equals(gemstone.catalog.get("gemstone:flow1")),
+                "Gemstone flow must appear in the view chooser");
+        check(gemstone.rows.get("phoenix:gemstone:flow1").get(0).title.equals("A series"),
+                "Flow row must use Gemstone's resulting view");
+        check(gemstone.errors.containsKey("phoenix:gemstone:broken")
+                && gemstone.rows.containsKey("recent"), "Invalid flows must not break native rows");
+        check(source.reads.containsKey("Gemstone_Source_LoadView(\"flow1\")"),
+                "Flow must load its configured presentation, not just its source");
+        PhoenixV51.Result failedFlows = PhoenixV51.load("views", Collections.singletonList("phoenix:a"),
+                nativeRows, Collections.emptyMap(), (e, item) -> {
+                    if (e.equals("Gemstone_Flow_GetFlows()")) throw new IllegalStateException("flow failure");
+                    return source.get(e, item);
+                }, true, 12, true);
+        check(failedFlows.notice.contains("flow failure") && failedFlows.catalog.containsKey("a")
+                && failedFlows.rows.containsKey("phoenix:a") && failedFlows.rows.containsKey("recent"),
+                "Flow catalogue failure must be reported without breaking Phoenix or native rows");
         PhoenixV51.Result standard = PhoenixV51.load("standard", Collections.emptyList(), nativeRows,
                 Collections.emptyMap(), (e, c) -> {
                     if (e.equals("phoenix_fanart_IsFanartEnabled()")) return true;

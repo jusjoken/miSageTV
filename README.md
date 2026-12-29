@@ -5,8 +5,8 @@ source across stock SageTV7 and released Gemstone 1.0606. This project lives in
 [miSageTV](https://github.com/jusjoken/miSageTV); the separate browser application
 is [miSageTVWeb](https://github.com/jusjoken/miSageTVWeb).
 
-**Current development snapshots are stock V71 and Gemstone V9t.** The V58
-packages described below are older stock-only packages. The new shared-target
+**Current development snapshots are stock V71 and a Gemstone V66 integration
+candidate.** The V58 packages described below are older stock-only packages. The new shared-target
 work is not yet a published SageTV plugin; earlier snapshots remain for rollback.
 No SageTV core, Jetty, Phoenix, or installed third-party theme changes are needed.
 
@@ -33,7 +33,11 @@ To remove the collapsed sidebar completely, open:
 **Home > sidebar footer Options > Hide Collapsed Sidebar**
 
 This per-client setting is off by default. Hidden mode reclaims the sidebar's
-space while retaining Home activation and the fully expanded menu. The guide's
+space while retaining Home activation and the fully expanded menu. On screens
+using the shared native header, a menu button also supports keyboard and mouse
+access. Screens without that header still require Home.
+The Windows stock Guide was observed without that header; the Gemstone Guide
+does display it. The guide's
 cached content bounds are updated without leaving the guide.
 
 The expanded sidebar has the common footer **miSageTV v:0.0.1 : Options** on
@@ -143,12 +147,128 @@ supported packages.
 merge with arbitrary modified STVs. Read-only Gemstone inspection found missing
 and already-divergent stock UIDs affected by this patch. Do not install this
 stock-derived patch over Gemstone without a separately assessed/adapted package.
-No Gemstone STVi import was tested; the separate full-STV prototype is described below.
+That historical V58 import was not tested against Gemstone.
 
-The current shared Gemstone dashboard is a separately generated full-STV
-prototype; it is not a validated Gemstone STVi or published plugin.
+The current shared Gemstone dashboard has a separate development-only STVi;
+neither current plugin is published.
 
 ## Development and validation
+
+### Local developer plugin packages
+
+The local repository assembler produces seven development components:
+`DiamondSTVi`, `gemstone-api`, `phoenix-api`, `phoenix-core`,
+`misagetv-runtime`, `misagetv-stock` and `misagetv-gemstone`. The first four
+retain their published identifiers. The two miSageTV imports share one runtime;
+SageTV prevents removing it while either import depends on it.
+
+These are **test packages**, not release packages. Back up the server and client
+settings before installing. The imports are generated against stock STV 9.2.9.3
+and Gemstone 1.0701 respectively; arbitrary modified STVs are not supported.
+Both targets identify themselves to SageTV as `SageTV7`, so the loader checks
+the actual STV before applying its patch. It also skips a dashboard already
+present in an older full-STV snapshot. Disabling an STVi takes effect after
+reloading the original STV. Selecting a previously patched full-STV snapshot
+will still show its dashboard even when the plugin is disabled.
+
+If only the wrong miSageTV import is enabled for a client, SageTV posts a
+warning in System Messages identifying the client and the matching plugin.
+When both imports are enabled, the non-matching import is skipped without a
+warning. System Messages are server-wide rather than a client-only popup.
+
+Gemstone dashboard posters use Gemstone's poster mask, gloss, border and focus
+highlight in a compact, consistently proportioned frame.
+Dashboard poster and landscape card sizes are a fixed fraction of the UI height,
+so a different canvas width changes how many cards fit in a row, not their size.
+The sizing lives in
+[DashboardLayoutV51.java](./helper/src/mistv/DashboardLayoutV51.java).
+When an unopened flow has no configured source, the dashboard initializes its
+default source using the same flow-type defaults as Gemstone. Existing sources
+are not replaced.
+
+The following is the tested Linux build sequence. Use JDK 11, a compiled SageTV
+checkout (`bash ./gradlew test`), the built Gemstone JAR, the Sagex API JAR,
+and Phoenix `packageApi` and `packageCore` ZIPs from the corresponding source
+checkouts. Supply the catalog and independently verified archives explicitly:
+`GEM_RELEASE` contains the published `SageTV7/GemstonePlugin.stvi`;
+`GEM_BASE` contains the clean, tested Gemstone 1.0701 `SageTV7/Gemstone.xml`;
+and `GEM_DEFAULTS` is the published defaults ZIP. `GEM_SHA` must be the
+recorded SHA-256 of that exact `GEM_BASE`, not a newly calculated trust value.
+The stock baseline is the checkout's `stvs/SageTV7/SageTV7.xml`.
+Use an empty, new `WORK` path for every build.
+
+```sh
+export JAVA_HOME=/usr/lib/jvm/temurin-11-jdk
+CORE=/path/to/sagetv
+WORK=/path/to/new-build-directory
+GEM_JAR=/path/to/Gemstone.jar
+SAGEX_JAR=/path/to/sagex-api.jar
+GEM_RELEASE=/path/to/published-gemstone.zip
+GEM_BASE=/path/to/clean-gemstone-1.0701.zip
+GEM_DEFAULTS=/path/to/gemstone-defaults.zip
+GEM_SHA=REPLACE_WITH_VERIFIED_GEM_BASE_SHA256
+PHOENIX_API=/path/to/phoenix-api-3.6.0.zip
+PHOENIX_CORE=/path/to/phoenix-core-3.6.0.zip
+CATALOG=/path/to/SageTVPluginsV9.xml
+
+mkdir "$WORK"
+bash helper/build-stock-dashboard-v65.sh "$CORE" "$WORK/stock" "$WORK/misagetv-dashboard-v65.jar"
+bash helper/build-gemstone-proof-v2.sh "$CORE" "$WORK/v2" "$WORK/mistagetv-gemstone-sidebar-v2.jar" "$GEM_JAR" "$SAGEX_JAR"
+bash helper/build-gemstone-proof-v3.sh "$CORE" "$WORK/v3" "$WORK/mistagetv-gemstone-sidebar-v3.jar" "$GEM_JAR" "$SAGEX_JAR" "$WORK/mistagetv-gemstone-sidebar-v2.jar"
+bash helper/build-gemstone-proof-v4.sh "$CORE" "$WORK/v4" "$WORK/mistagetv-gemstone-sidebar-v4.jar" "$GEM_JAR" "$SAGEX_JAR" "$WORK/mistagetv-gemstone-sidebar-v2.jar" "$WORK/mistagetv-gemstone-sidebar-v3.jar"
+bash helper/build-gemstone-proof-v5.sh "$CORE" "$WORK/v5" "$WORK/mistagetv-gemstone-sidebar-v5.jar" "$GEM_JAR" "$SAGEX_JAR" "$WORK/mistagetv-gemstone-sidebar-v2.jar" "$WORK/mistagetv-gemstone-sidebar-v3.jar" "$WORK/mistagetv-gemstone-sidebar-v4.jar" "$GEM_RELEASE" "$GEM_DEFAULTS"
+bash helper/build-gemstone-proof-v7.sh "$CORE" "$WORK/v7" "$WORK/mistagetv-gemstone-sidebar-v7.jar" "$GEM_JAR" "$SAGEX_JAR" "$WORK/mistagetv-gemstone-sidebar-v2.jar" "$WORK/mistagetv-gemstone-sidebar-v3.jar" "$WORK/mistagetv-gemstone-sidebar-v4.jar" "$WORK/mistagetv-gemstone-sidebar-v5.jar"
+bash helper/build-gemstone-dashboard-v8.sh "$CORE" "$WORK/dashboard" "$WORK/misagetv-dashboard-v66.jar" "$WORK/mistagetv-gemstone-sidebar-v7.jar"
+mkdir "$WORK/guard-classes" "$WORK/guard-tests"
+"$JAVA_HOME/bin/javac" --release 8 -cp "$CORE/buildoutput/classes/java/main" -d "$WORK/guard-classes" helper/src/mistv/PluginImportGuard.java
+"$JAVA_HOME/bin/javac" --release 8 -cp "$CORE/buildoutput/classes/java/main:$WORK/guard-classes" -d "$WORK/guard-tests" helper/test/mistv/PluginImportGuardTest.java
+"$JAVA_HOME/bin/java" -cp "$CORE/buildoutput/classes/java/main:$WORK/guard-classes:$WORK/guard-tests" mistv.PluginImportGuardTest
+"$JAVA_HOME/bin/jar" cf "$WORK/misagetv-import-guard.jar" -C "$WORK/guard-classes" mistv
+
+python tools/build-stock.py --dashboard-runtime 65 "$WORK/stock-full.xml"
+python tools/build-gemstone.py --dashboard --archive-sha256 "$GEM_SHA" "$GEM_BASE" "$WORK/gemstone-full.xml"
+unzip -p "$GEM_BASE" SageTV7/Gemstone.xml > "$WORK/base-gemstone.xml"
+bash tools/export-stvi.sh "$CORE" "$WORK/stock-full.xml" "$WORK/miSageTV-stock.patch.xml" "$WORK/export-stock"
+bash tools/export-stvi.sh "$CORE" "$WORK/gemstone-full.xml" "$WORK/miSageTV-gemstone.patch.xml" "$WORK/export-gemstone" "$WORK/base-gemstone.xml"
+
+python tools/package-dev-plugins.py \
+  --output "$WORK/repository" --build "$WORK" --build-number 1 \
+  --server-package-dir /opt/sagetv/server/SageTVPluginsDev.d/packages-build1 \
+  --catalog "$CATALOG" --gemstone-release "$GEM_RELEASE" \
+  --gemstone-base "$GEM_BASE" --gemstone-jar "$GEM_JAR" \
+  --gemstone-defaults "$GEM_DEFAULTS" \
+  --phoenix-api "$PHOENIX_API" --phoenix-core "$PHOENIX_CORE"
+python tools/test_dev_plugins.py
+```
+
+Set `--server-package-dir` to an absolute path **as seen by SageTV**, not
+necessarily the host path for a container. A Windows server needs its own build
+with its Windows path, for example
+`'C:\Program Files\SageTV\SageTV\SageTVPluginsDev.d\packages-build1'`.
+Copy the generated package directory
+and `miSageTV-dev.xml` into the server's `SageTVPluginsDev.d`, set the server
+property `devmode=true`, and refresh the available plugins. Install the desired
+updates and restart when SageTV requests it. On each rebuild use a higher
+`--build-number` and a new package subdirectory, stage the packages first, and
+replace the manifest last. Subdirectories avoid SageTV's automatic timestamp
+version suffix, which can exceed its signed integer version parser.
+
+The runtime installs all helper classes as one `JARs/misagetv.jar`. Keep it that
+way: the Windows `SageTV.exe` launcher lists every JAR in a fixed 4096-character
+buffer and crashes at startup, before logging, if the list is longer. Remove any
+hand-deployed `modern-*`, `misagetv-*` or `mistagetv-*` helper JARs, which would
+otherwise add to that list and could shadow the plugin's classes. The sidebar
+version label is stamped with the plugin version (`VERSION.build-number`) when
+packaging. Each STVi's `misagetv-runtime` `MinVersion` is set to the same build,
+so updating an STVi also updates the runtime. When a plugin starts to need a newer
+shared plugin, raise that dependency's `MinVersion` in the packager.
+The generated imports can differ byte-for-byte between builds because Studio
+generates temporary symbols; validate by importing into the exact clean bases
+and comparing the resulting widget graphs, not by comparing ZIP hashes.
+
+The runtime, imports, stock enable/disable and uninstall/reinstall, and a
+numbered runtime update have been exercised on a Linux Docker test server.
+Windows installation and full server rollback still need package-level testing.
 
 ### Current shared-source workflow
 
@@ -210,8 +330,9 @@ The shared runtime now preserves an enabled Phoenix shelf's visible slot
 across folder selection, season drill-down, parent navigation and asynchronous
 refresh. It captures the outer shelf's `TableRow - VScrollIndex` before refresh
 and restores that slot before restoring card focus. Disabled shelves retain
-the existing focus fallback. Both current stock and Gemstone footer snapshots use
-the same isolated Dashboard/Phoenix/Layout V65 runtime.
+the existing focus fallback. The stock footer snapshot uses the isolated
+Dashboard/Phoenix/Layout V65 runtime; the Gemstone integration candidate uses
+V66.
 Live checks on both targets verify row 1 remains at row 1 and row 2 remains
 at row 2, with the entire shelf visible through drill-down and return to root.
 Parent navigation also restores the exited folder's poster, including Charmed
@@ -239,17 +360,17 @@ open the root ADM sidebar rather than a section-specific destination.
 
 ```sh
 JAVA_HOME=/path/to/jdk11 bash helper/build-gemstone-dashboard-v8.sh \
-  /path/to/sagetv /path/to/new-scratch /path/to/new-dashboard-v65.jar \
+  /path/to/sagetv /path/to/new-scratch /path/to/new-dashboard-v66.jar \
   /path/to/mistagetv-gemstone-sidebar-v7.jar
 python tools/build-gemstone.py --dashboard --source ui/miSageTV.xml \
   /path/to/Gemstone1_0606.zip /path/to/new-dashboard.xml
 ```
 
-The build generates isolated Dashboard/Phoenix/Layout V65 classes together,
+The build generates isolated Dashboard/Phoenix/Layout V66 classes together,
 avoiding private-type access across older helper classloaders. The same JAR
-is used by both current targets, preserving loaded historical helpers.
-Its focused suites check slot capture/restoration and explicit restoration
-failure alongside existing Phoenix navigation and standalone behavior.
+does not replace the historical helpers used by the stock snapshot.
+Its focused suites check Phoenix navigation, configured Gemstone flows,
+flow failures and standalone behavior.
 GemstoneSidebarV11 and GemstoneRailV12 are generated from their authoritative
 V8/V9 sources, not maintained separately. Gemstone's expanded sidebar
 uses the common version/Options footer and shared settings panel, with a
@@ -262,6 +383,21 @@ The collapsed rail opens the ADM sidebar at the selected entry and restores
 content focus when closed. Native content is placed in the reserved area;
 coverage includes stock shared-shell menus and selected Gemstone screens,
 not fullscreen playback/pictures or every setup wizard.
+
+On the dashboard, Options opens Gemstone's native Main Menu Options, which
+includes **Dashboard Settings**. The native widget panel is available with its
+own visibility and focus settings; Left returns from live widgets to the
+dashboard while retaining Gemstone's widget-toggle behavior. In the Phoenix views dashboard style,
+configured Gemstone flows appear alongside Phoenix views; each flow row uses
+the flow's configured resulting view rather than its visual flow layout.
+The available flows are those configured for the current client.
+Phoenix fanart must actually be enabled for Phoenix artwork and view modes.
+The dashboard continues to use its own asynchronous artwork cache; Gemstone's
+cache has not been substituted.
+
+The builder accepts the verified 1.0606 archive by default; a different base
+requires its expected SHA-256 explicitly. The development plugin uses the
+tested 1.0701 base; it is not a published release.
 
 Two plugin manifests, Gemstone STVi import validation and ADM-aware
 dashboard shortcuts remain follow-up work.

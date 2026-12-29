@@ -50,8 +50,8 @@ def bind_dashboard(host, source_path):
         for element in [node] + list(node):
             field = "Name" if element is node else None
             text = element.get(field, "") if field else element.text or ""
-            text = text.replace("DashboardLayoutV51", "DashboardLayoutV65").replace("DashboardV51", "DashboardV65")
-            if "mistv_DashboardV65_" in text:
+            text = text.replace("DashboardLayoutV51", "DashboardLayoutV66").replace("DashboardV51", "DashboardV66")
+            if "mistv_DashboardV66_" in text:
                 text = text.replace("MiNativeMenu", "null")
             if field:
                 element.set(field, text)
@@ -59,6 +59,14 @@ def bind_dashboard(host, source_path):
                 element.text = text
     for field, text in (("AnchorX", "0.0"), ("FixedWidth", "1.0")):
         source["MISTV4-20"][0].find(NS + field).text = text
+    portrait = "mistv_DashboardLayoutV66_portrait(MiDashboardCard, MiDashboardPosterRow)"
+    poster = "mistv_DashboardV66_poster(MiDashboardCard)"
+    surface = source["MISTV41-2"][0]
+    ET.SubElement(surface, NS + "ForegroundAlpha").text = "=If(" + portrait + ",0.0,1.0)"
+    image = source["MISTV22-11"][0]
+    image.find(NS + "DiffuseFile").text = (
+        '=If(mistv_DashboardV66_poster(MiDashboardCard),gPosterMask,'
+        'If(' + portrait + ',"modern-v29-assets/poster-mask.png","modern-v29-assets/landscape-mask.png"))')
     # Gemstone's native panel template shifts settings left of their background.
     for key in ("MISTV13-24", "MISTV17-56"):
         node = source[key][0]
@@ -104,6 +112,17 @@ def bind_dashboard(host, source_path):
         host[key] = (node, list(children))
         return key
 
+    poster_layers = add("MIGEMPOSTER-LAYERS", "Conditional", poster,
+                        ["JUSJOKEN-1504513", "JUSJOKEN-1504518"])
+    artwork_children = host["MIGEMDASH29-1"][1]
+    artwork_children.insert(artwork_children.index("MIGEMDASH29-2"), poster_layers)
+    focus_action = host["MIGEMDASH41-1"][0]
+    focus_action.set("Name", 'If(' + poster + ',gPosterHighlight,' + focus_action.get("Name") + ')')
+    focus_image = host["MIGEMDASH29-3"][0]
+    focus_image.find(NS + "ForegroundColor").text = "=If(" + poster + ',"0xFFFFFF",MiAccent)'
+    focus_image.find(NS + "DiffuseFile").text = '=If(' + poster + ',null,"modern-v40-assets/white.png")'
+    ET.SubElement(focus_image, NS + "ScalingInsets").text = "=If(" + poster + ",gPosterScalingInsets,null)"
+
     standalone = add("MIGEMDASH-2", "Attribute", "MiDashboardStandalone", properties={"Value": "true"})
     after = add("MIGEMDASH-3", "Hook", "AfterMenuLoad", [translation["MISTV17-254"]])
     focus = add("MIGEMDASH-4", "Hook", "MenuNeedsDefaultFocus", [translation["MISTV17-256"]])
@@ -115,6 +134,70 @@ def bind_dashboard(host, source_path):
         *[translation[key] for key in roots if source[key][0].tag == NS + "Attribute"],
         translation["MISTV6-10"], translation["MISTV4-20"], after, focus, home,
         *[translation[key] for key in roots if source[key][0].tag == NS + "Hook"]])
+    host["MIGEMDASH17-125"][1][:] = ["JUSJOKEN-3084836"]
+    button_children = host["MIGEMDASH17-126"][1]
+    button_children[button_children.index("MIGEMDASH17-5")] = "JUSJOKEN-3084836"
+    label = add("MIGEMOPTIONS-LABEL", "Action", '"Dashboard Settings"', ["JUSJOKEN-3286779"])
+    option = add("MIGEMOPTIONS-ITEM", "Item", "Options", [
+        label, "MIGEMDASH17-5",
+        add("MIGEMOPTIONS-IDENTITY", "Attribute", "OptionsThisItem",
+            properties={"Value": '"miDashboardSettings"'})])
+    panel = add("MIGEMOPTIONS-PANEL", "Panel", "Dashboard Settings", [option],
+                {"Layout": "HorizontalGrid"})
+    host["JUSJOKEN-6197620"][1].insert(0, add(
+        "MIGEMOPTIONS-CONDITION", "Conditional",
+        'GetWidgetSymbol(GetCurrentMenuWidget()) == "MIGEMDASH-1"', [panel]))
+    for key in ("MISTV66-1", "MISTV66-2", "MISTV66-3",
+                "MISTV66-4", "MISTV66-5", "MISTV66-6"):
+        node, children = source[key]
+        node = copy.deepcopy(node)
+        node.set("Sym", key.replace("MISTV", "MIGEMHEADER"))
+        host[node.get("Sym")] = (
+            node, [child.replace("MISTV", "MIGEMHEADER") for child in children])
+    host["OPUS4A-180380"][1].insert(0, "MIGEMHEADER66-1")
+    widget_visible = (
+        'Gemstone_Widget_GetUseWidgets() && Gemstone_Widget_ShowWidgets() && '
+        '(!Gemstone_Widget_AllowWidgetToggle() || WidgetToggleOn) && '
+        '!(!IsMusicFile(GetCurrentMediaFile()) && GetProperty("video_menu_style","XWindow") == "XWindow"'
+        ' && ((HasMediaFile() && GetProperty("display_video_on_menus","XIf Active") == "XIf Active")'
+        ' || GetProperty("display_video_on_menus","XIf Active") == "XAlways")) && '
+        '(Gemstone_util_GetTrueFalseOption("Widgets","WidgetsOverVideo",true) || '
+        '!(!IsMusicFile(GetCurrentMediaFile()) && HasMediaFile() && '
+        'GetProperty("video_menu_style","XWindow") == "XBackground" && '
+        'GetProperty("display_video_on_menus","XIf Active") != "XNever"))')
+    toggle = add("MIGEMWIDGET-TOGGLE", "Listener", "Watched - toggle Widgets", [
+        "JUSJOKEN-3689963", add("MIGEMWIDGET-REFRESH", "Action", "Refresh()")],
+        {"ListenerEvent": "Watched"})
+    passive = add("MIGEMWIDGET-RIGHT-PASSIVE", "Action", "PassiveListen()")
+    host["MIGEMDASH17-126"][1].append(add(
+        "MIGEMWIDGET-RIGHT", "Listener", "Right - live widgets", [
+            add("MIGEMWIDGET-RIGHT-VISIBLE", "Conditional",
+                "(" + widget_visible + ") && Gemstone_Widget_GetLiveWidgets()", [
+                    add("MIGEMWIDGET-RIGHT-TRUE", "Branch", "true", [
+                        add("MIGEMWIDGET-RIGHT-FOCUS", "Conditional",
+                            '!SetFocusForVariable("WidgetPanel",true)', [passive])]),
+                    add("MIGEMWIDGET-RIGHT-ELSE", "Branch", "else", [passive])
+                ])], {"ListenerEvent": "Right"}))
+    host["MIGEMDASH-1"][1].extend([
+        "JUSJOKEN-3689962", "JUSJOKEN-4446676", "JUSJOKEN-4446682",
+        "JUSJOKEN-4591599", "JUSJOKEN-7054189", "OPUS4A-174890",
+        "KMWIY-699015", "JUSJOKEN-3684948", toggle])
+    if host["JUSJOKEN-4275893"][1] != ["TQSCK-1497"]:
+        raise ValueError("Unexpected Gemstone widget focus return")
+    widget_focus_error = add("MIGEMWIDGET-FOCUS-ERROR", "Action",
+                             'DebugLog("miSageTV: unable to return focus from widgets")')
+    widget_focus_fallback = add(
+        "MIGEMWIDGET-FOCUS-FALLBACK", "Conditional",
+        '!SetFocusForVariable("MiDashboardConfigure",true)', [widget_focus_error])
+    widget_focus = add(
+        "MIGEMWIDGET-FOCUS-LAST", "Conditional",
+        '!SetFocusToUIComponent(GetUIComponentLastFocusedChild(GetUIComponentForVariable("MiDashboard",true)))',
+        [widget_focus_fallback])
+    host["JUSJOKEN-4275893"][1][:] = [add(
+        "MIGEMWIDGET-FOCUS", "Conditional",
+        'GetWidgetSymbol(GetCurrentMenuWidget()) == "MIGEMDASH-1"', [
+            add("MIGEMWIDGET-FOCUS-TRUE", "Branch", "true", [widget_focus]),
+            add("MIGEMWIDGET-FOCUS-ELSE", "Branch", "else", ["TQSCK-1497"])])]
     for key, (node, _) in host.items():
         if key.startswith("MIGEM") and not key.startswith("MIGEMDASH"):
             node.set("Name", node.get("Name", "").replace("GemstoneSidebarV7", "GemstoneSidebarV11"))
@@ -129,6 +212,11 @@ def bind_dashboard(host, source_path):
     ]))
 
     changed = bind_rails(host, source)
+    host["MIGEMDASH17-126"][0].find(NS + "FixedWidth").text = "0.20"
+    host["MIGEMDASH4-20"][0].find(NS + "FixedWidth").text = (
+        '=If(GetProperty("mistagetv/hide_collapsed_sidebar",false),'
+        '1.0,0.95-MiSidebarEdgeWidth)-If(' + widget_visible
+        + ',Gemstone_util_GetOptionName("Widgets","WidgetWidth","7")*.038,0.0)')
     host["BASE-88605"][1].append(add(
         "MIGEMSTARTUP-ARM", "Action",
         'AddGlobalContext("MiGemDashboardStartupPending",true)'))
@@ -150,7 +238,8 @@ def bind_dashboard(host, source_path):
                     ])
                 ])
         ]))
-    changed.update({"BASE-88605", "OPUS4A-174696"})
+    changed.update({"BASE-88605", "OPUS4A-174696", "JUSJOKEN-6197620", "OPUS4A-180380",
+                    "JUSJOKEN-4275893"})
     return changed
 
 
@@ -316,11 +405,11 @@ def bind_rails(host, source):
     return changed
 
 
-def build(source_path, archive, output, dashboard=False):
+def build(source_path, archive, output, dashboard=False, archive_sha256=ARCHIVE_SHA256):
     if output.exists():
         raise ValueError("Refusing to overwrite a target STV: " + str(output))
-    if hashlib.sha256(archive.read_bytes()).hexdigest() != ARCHIVE_SHA256:
-        raise ValueError("Expected the verified official Gemstone 1.0606 package")
+    if hashlib.sha256(archive.read_bytes()).hexdigest() != archive_sha256:
+        raise ValueError("Gemstone package SHA-256 does not match the expected value")
     with zipfile.ZipFile(archive) as bundle:
         original = ET.fromstring(bundle.read("SageTV7/Gemstone.xml"))
     source, native = flat_widgets(read_source(source_path)), flat_widgets(original)
@@ -530,5 +619,7 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--source", type=Path, default=DEFAULT_SOURCE)
     parser.add_argument("--dashboard", action="store_true", help="Include the separate shared dashboard proof")
+    parser.add_argument("--archive-sha256", default=ARCHIVE_SHA256,
+                        help="Expected SHA-256 for an explicitly selected Gemstone base archive")
     args = parser.parse_args()
-    build(args.source, args.archive, args.output, args.dashboard)
+    build(args.source, args.archive, args.output, args.dashboard, args.archive_sha256)

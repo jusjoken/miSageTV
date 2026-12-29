@@ -97,8 +97,10 @@ class TargetBuildTest(unittest.TestCase):
         wrong = self.directory / "wrong.zip"
         wrong.write_bytes(b"not the verified Gemstone release")
         output = self.directory / "rejected.xml"
-        with self.assertRaisesRegex(ValueError, "Gemstone 1.0606"):
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
             GEMSTONE.build(SOURCE, wrong, output)
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            GEMSTONE.build(SOURCE, ARCHIVE, output, archive_sha256="0" * 64)
         self.assertFalse(output.exists())
         root = ET.parse(SOURCE).getroot()
         panel = next(node for node in root.iter() if node.get("Sym") == "MISTV3-24")
@@ -143,6 +145,19 @@ class TargetBuildTest(unittest.TestCase):
                 self.assertEqual(before[key][:3], graph[key][:3])
                 self.assertEqual(before[key][3], graph[key][3][:-1])
                 continue
+            if key == "JUSJOKEN-4275893":
+                self.assertEqual(before[key][:3], graph[key][:3])
+                self.assertEqual(before[key][3], ("TQSCK-1497",))
+                self.assertEqual(graph[key][3], ("MIGEMWIDGET-FOCUS",))
+                continue
+            if key in ("JUSJOKEN-6197620", "OPUS4A-180380"):
+                self.assertEqual(before[key][:3], graph[key][:3])
+                self.assertEqual(before[key][3], graph[key][3][1:])
+                self.assertEqual(graph[key][3][0], {
+                    "JUSJOKEN-6197620": "MIGEMOPTIONS-CONDITION",
+                    "OPUS4A-180380": "MIGEMHEADER66-1",
+                }[key])
+                continue
             if graph[key][0] != NS + "Menu":
                 self.assertIn(key, GEMSTONE.NATIVE_CHANGES)
                 self.assertEqual((before[key][0], before[key][1].replace("miStageTV", "miSageTV"),
@@ -157,10 +172,53 @@ class TargetBuildTest(unittest.TestCase):
         self.assertEqual(graph["BASE-44343"][1], "Main Menu")
         self.assertEqual(graph["MIGEMDASH17-134"][3], ())
         self.assertIn("GemstoneSidebarV11_openSidebar", graph["MIGEMDASH17-134"][1])
-        self.assertIn("DashboardV65", graph["MIGEMDASH17-254"][1])
+        self.assertIn("DashboardV66", graph["MIGEMDASH17-254"][1])
         self.assertIn("MIGEMDASH58-1", graph["MIGEMDASH17-154"][3])
         self.assertIn("MIGEMDASH-2", graph["MIGEMDASH-1"][3])
         self.assertIn("MIGEMRAIL-ROOT", graph["MIGEMDASH-1"][3])
+        self.assertEqual(graph["MIGEMDASH17-125"][3], ("JUSJOKEN-3084836",))
+        self.assertIn("JUSJOKEN-3084836", graph["MIGEMDASH17-126"][3])
+        self.assertNotIn("MIGEMDASH17-5", graph["MIGEMDASH17-126"][3])
+        self.assertIn('"MIGEMDASH-1"', graph["MIGEMOPTIONS-CONDITION"][1])
+        self.assertEqual(graph["MIGEMOPTIONS-ITEM"][3][1], "MIGEMDASH17-5")
+        self.assertIn("JUSJOKEN-3684948", graph["MIGEMDASH-1"][3])
+        self.assertIn("JUSJOKEN-3689963", graph["MIGEMWIDGET-TOGGLE"][3])
+        self.assertIn("MIGEMWIDGET-RIGHT", graph["MIGEMDASH17-126"][3])
+        self.assertEqual(dict(graph["MIGEMWIDGET-RIGHT"][2])[NS + "ListenerEvent"], "Right")
+        self.assertIn("Gemstone_Widget_GetLiveWidgets()", graph["MIGEMWIDGET-RIGHT-VISIBLE"][1])
+        self.assertIn("Gemstone_Widget_ShowWidgets()", graph["MIGEMWIDGET-RIGHT-VISIBLE"][1])
+        self.assertIn('SetFocusForVariable("WidgetPanel",true)', graph["MIGEMWIDGET-RIGHT-FOCUS"][1])
+        self.assertEqual(graph["MIGEMWIDGET-RIGHT-ELSE"][3], ("MIGEMWIDGET-RIGHT-PASSIVE",))
+        self.assertEqual(graph["MIGEMWIDGET-RIGHT-FOCUS"][3], ("MIGEMWIDGET-RIGHT-PASSIVE",))
+        self.assertEqual(graph["MIGEMWIDGET-RIGHT-PASSIVE"][1], "PassiveListen()")
+        self.assertIn('GetWidgetSymbol(GetCurrentMenuWidget()) == "MIGEMDASH-1"',
+                      graph["MIGEMWIDGET-FOCUS"][1])
+        self.assertEqual(graph["MIGEMWIDGET-FOCUS-ELSE"][3], ("TQSCK-1497",))
+        self.assertIn("GetUIComponentLastFocusedChild", graph["MIGEMWIDGET-FOCUS-LAST"][1])
+        self.assertIn("MiDashboardConfigure", graph["MIGEMWIDGET-FOCUS-FALLBACK"][1])
+        width = dict(graph["MIGEMDASH4-20"][2])[NS + "FixedWidth"]
+        self.assertIn("Gemstone_Widget_ShowWidgets()", width)
+        self.assertIn("Gemstone_Widget_AllowWidgetToggle()", width)
+        self.assertIn("MIGEMHEADER66-1", graph["OPUS4A-180380"][3])
+        self.assertEqual(dict(graph["MIGEMHEADER66-2"][2])[NS + "FixedWidth"], "0.16")
+        self.assertEqual(dict(graph["MIGEMHEADER66-2"][2])[NS + "ZOffset"], "1")
+        self.assertEqual(dict(graph["MIGEMDASH17-126"][2])[NS + "FixedWidth"], "0.20")
+        poster_panel = dict(graph["MIGEMDASH29-1"][2])
+        self.assertIn("DashboardLayoutV66_artHeight", poster_panel[NS + "FixedHeight"])
+        self.assertIn("DashboardLayoutV66_artWidth", poster_panel[NS + "FixedWidth"])
+        self.assertIn("0.0,1.0", dict(graph["MIGEMDASH41-2"][2])[NS + "ForegroundAlpha"])
+        poster_image = dict(graph["MIGEMDASH22-11"][2])
+        self.assertIn("gPosterMask", poster_image[NS + "DiffuseFile"])
+        self.assertIn("GetUIComponentHeight", poster_panel[NS + "FixedWidth"])
+        self.assertIn("GetUIComponentWidth", poster_panel[NS + "FixedWidth"])
+        self.assertIn("GetFullUIHeight()", poster_panel[NS + "FixedWidth"])
+        self.assertIn("GetFullUIHeight()", poster_panel[NS + "FixedHeight"])
+        self.assertIn("MIGEMPOSTER-LAYERS", graph["MIGEMDASH29-1"][3])
+        self.assertEqual(graph["MIGEMPOSTER-LAYERS"][3],
+                         ("JUSJOKEN-1504513", "JUSJOKEN-1504518"))
+        self.assertIn("gPosterHighlight", graph["MIGEMDASH41-1"][1])
+        # The STV expression parser rejects unquoted hex colour literals.
+        self.assertIn('"0xFFFFFF"', dict(graph["MIGEMDASH29-3"][2])[NS + "ForegroundColor"])
         stock_graph = canonical_graph(ET.parse(self.stock).getroot())
         for target_graph, prefix in ((stock_graph, "MISTV"), (graph, "MIGEMDASH")):
             self.assertIn("OPUS4A-125440", target_graph[prefix + "9-2"][3])

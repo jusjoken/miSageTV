@@ -47,6 +47,7 @@
 !/helper/build-gemstone-proof-v5.sh
 !/helper/build-gemstone-proof-v7.sh
 !/helper/build-gemstone-dashboard-v8.sh
+!/helper/build-stock-dashboard-v65.sh
 !/tools/
 /tools/*
 !/tools/build-v56.py
@@ -67,6 +68,10 @@
 !/tools/build-stvi-tool.py
 !/tools/compare_stv.py
 !/tools/export-stvi.sh
+!/tools/package-dev-plugins.py
+!/tools/plugin-stock.stvi
+!/tools/plugin-gemstone.stvi
+!/tools/test_dev_plugins.py
 !/tools/install.ps1
 !/tools/package-v58.py
 !/tools/test_dashboard.py

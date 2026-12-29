@@ -18,6 +18,7 @@ import sage.Sage;
 
 final class PhoenixV51 {
     static final String PREFIX = "phoenix:";
+    static final String FLOW_PREFIX = "gemstone:";
 
     static final class Navigation {
         final String view;
@@ -92,6 +93,12 @@ final class PhoenixV51 {
     static Result load(String mode, List<String> sections,
             Map<String, List<DashboardV51.Card>> nativeRows, Map<String, Navigation> navigation,
             DashboardV51.Source source, boolean installed, int pageSize) {
+        return load(mode, sections, nativeRows, navigation, source, installed, pageSize, false);
+    }
+
+    static Result load(String mode, List<String> sections,
+            Map<String, List<DashboardV51.Card>> nativeRows, Map<String, Navigation> navigation,
+            DashboardV51.Source source, boolean installed, int pageSize, boolean gemstone) {
         Result result = new Result();
         result.rows = new LinkedHashMap<>(nativeRows);
         try {
@@ -132,6 +139,20 @@ final class PhoenixV51 {
                     throw new IllegalStateException("Phoenix returned an invalid view identifier");
                 catalog.put(id, label.isEmpty() ? id : label);
             }
+            if (gemstone) {
+                try {
+                    for (Object flow : list(source.get("Gemstone_Flow_GetFlows()", null))) {
+                        String id = text(flow);
+                        if (id.isEmpty() || id.contains("\n"))
+                            throw new IllegalStateException("Gemstone returned an invalid flow identifier");
+                        String label = text(source.get("Gemstone_Flow_GetFlowName(MiDashCandidate)", flow));
+                        catalog.put(FLOW_PREFIX + id, "Flow: " + (label.isEmpty() ? id : label));
+                    }
+                } catch (Exception error) {
+                    result.notice = "Gemstone flows could not refresh: " + error + ". Phoenix views remain available.";
+                    System.out.println("Modern STV: " + result.notice);
+                }
+            }
             List<String> ids = new ArrayList<>(catalog.keySet());
             ids.sort(Comparator.comparing((String id) -> catalog.get(id), String.CASE_INSENSITIVE_ORDER)
                     .thenComparing(Comparator.naturalOrder()));
@@ -145,7 +166,7 @@ final class PhoenixV51 {
                     if (cursor == null) cursor = new Navigation(id, Collections.emptyList(), 0);
                     result.rows.put(section, view(cursor, source, cache, result.groups, pageSize));
                 } catch (Exception error) {
-                    result.errors.put(section, "Unable to load Phoenix view: " + error);
+                    result.errors.put(section, "Unable to load view: " + error);
                     System.out.println("Modern STV: " + section + ": " + error);
                 }
             }
@@ -217,11 +238,31 @@ final class PhoenixV51 {
         return "group";
     }
 
+    static void initializeFlowSource(DashboardV51.Source source, String id) throws Exception {
+        String argument = quote(id);
+        String configured = text(source.get("Gemstone_Flow_GetFlowSource(" + argument + ")", null));
+        if (!configured.isEmpty() && !"Option not Found".equals(configured)) return;
+        String type = text(source.get("Gemstone_Flow_GetFlowType(" + argument + ")", null));
+        String fallback = "360 Flow".equals(type) ? "gemstone.source.videosbygenre"
+                : "Simplified Flow".equals(type) ? "gemstone.source.allTVseasons"
+                : "Inline Flow".equals(type) || "Dual Flow".equals(type) ? "gemstone.source.allTV"
+                : "gemstone.source.allMovies";
+        if (!Boolean.TRUE.equals(source.get("Gemstone_Flow_IsValidSource(" + quote(fallback) + ",true)", null)))
+            throw new IllegalStateException("Gemstone default flow source is unavailable: " + fallback);
+        source.get("Gemstone_Flow_SetFlowSource(" + argument + "," + quote(fallback) + ")", null);
+    }
+
     static List<DashboardV51.Card> view(Navigation cursor, DashboardV51.Source source,
             Map<String, Object> cache, Map<String, Object> groups, int pageSize) throws Exception {
         if (pageSize < 1) throw new IllegalArgumentException("Items per batch must be positive");
-        Object folder = source.get("phoenix_umb_CreateView(" + quote(cursor.view) + ")", null);
-        if (folder == null) throw new IllegalStateException("Phoenix could not create the view");
+        boolean flow = cursor.view.startsWith(FLOW_PREFIX);
+        if (flow) initializeFlowSource(source, cursor.view.substring(FLOW_PREFIX.length()));
+        String expression = flow
+                ? "Gemstone_Source_LoadView(" + quote(cursor.view.substring(FLOW_PREFIX.length())) + ")"
+                : "phoenix_umb_CreateView(" + quote(cursor.view) + ")";
+        Object folder = source.get(expression, null);
+        if (folder == null) throw new IllegalStateException(flow
+                ? "Gemstone could not create the flow view" : "Phoenix could not create the view");
         List<String> labels = new ArrayList<>();
         boolean seriesInHeading = false;
         String groupRole = groupRole(source, folder);

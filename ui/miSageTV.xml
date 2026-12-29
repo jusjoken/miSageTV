@@ -132,6 +132,8 @@
    <Panel Name="Dashboard Content" Sym="MISTV4-20">
     <FixedWidth>=If(GetProperty("mistagetv/hide_collapsed_sidebar", false), 1.0, 0.95 - MiSidebarEdgeWidth)</FixedWidth>
     <FixedHeight>1.0</FixedHeight>
+    <Attribute Name="MiResponsiveLastWidth" Sym="MISTV67-1"><Value>0</Value></Attribute>
+    <Attribute Name="MiResponsiveLastHeight" Sym="MISTV67-2"><Value>0</Value></Attribute>
     <Attribute ID="900066" Name="MiContent" Sym="MISTV4-21">
      <Value>true</Value>
     </Attribute>
@@ -140,7 +142,7 @@
      <AnchorY>0.0</AnchorY>
      <AnchorPointX>0.0</AnchorPointX>
      <AnchorPointY>0.0</AnchorPointY>
-     <FixedWidth>0.96</FixedWidth>
+     <FixedWidth>0.99</FixedWidth>
      <FixedHeight>1.0</FixedHeight>
      <IgnoreThemeProps>true</IgnoreThemeProps>
      <WrapHNav>false</WrapHNav>
@@ -163,7 +165,7 @@
     </Listener>
     <Item Name="Configure dashboard" Sym="MISTV17-126">
      <IgnoreThemeProps>true</IgnoreThemeProps>
-     <AnchorX>0.97</AnchorX>
+     <AnchorX>1.0</AnchorX>
      <AnchorY>0.95</AnchorY>
      <AnchorPointX>1.0</AnchorPointX>
      <AnchorPointY>0.0</AnchorPointY>
@@ -210,7 +212,7 @@
      <AnchorY>0.115</AnchorY>
      <AnchorPointX>0.0</AnchorPointX>
      <AnchorPointY>0.0</AnchorPointY>
-     <FixedWidth>0.96</FixedWidth>
+     <FixedWidth>0.99</FixedWidth>
      <FixedHeight>0.815</FixedHeight>
      <IgnoreThemeProps>true</IgnoreThemeProps>
      <Animation>60000,60000,0</Animation>
@@ -220,6 +222,27 @@
      <Hook Name="LayoutStarted" Sym="MISTV17-150">
       <Action Name="mistv_DashboardV51_tick(GetUIComponentForVariable(&quot;MiDashboard&quot;, true))" Sym="MISTV17-151" />
      </Hook>
+     <Hook Name="RenderingStarted" Sym="MISTV67-3">
+      <Conditional Name="GetUIComponentWidth(GetUIComponentForVariable(&quot;MiDashboardRows&quot;, true)) &gt; 0 &amp;&amp; (GetUIComponentWidth(GetUIComponentForVariable(&quot;MiDashboardRows&quot;, true)) != MiResponsiveLastWidth || GetFullUIHeight() != MiResponsiveLastHeight)" Sym="MISTV67-4">
+       <Branch Name="true" Sym="MISTV67-5">
+        <Action Name="MiResponsiveLastWidth = GetUIComponentWidth(GetUIComponentForVariable(&quot;MiDashboardRows&quot;, true))" Sym="MISTV67-6">
+         <Action Name="MiResponsiveLastHeight = GetFullUIHeight()" Sym="MISTV67-7">
+          <Action Name="MiResponsiveFocus = GetVariableFromUIComponent(GetUIComponentForVariable(&quot;Focused&quot;, true), &quot;MiDashboardCard&quot;)" Sym="MISTV67-8">
+           <Action Name="MiResponsiveSection = GetVariableFromUIComponent(GetUIComponentForVariable(&quot;Focused&quot;, true), &quot;MiDashboardSection&quot;)" Sym="MISTV67-9">
+            <Action Name="RefreshArea(&quot;Dashboard Rows&quot;)" Sym="MISTV67-10">
+             <Conditional Name="MiResponsiveFocus != null &amp;&amp; MiResponsiveSection != null" Sym="MISTV67-11">
+              <Branch Name="true" Sym="MISTV67-12">
+               <Action Name="SetFocusForVariable(&quot;MiDashboardCard&quot;, MiResponsiveFocus)" Sym="MISTV67-13" />
+              </Branch>
+             </Conditional>
+            </Action>
+           </Action>
+          </Action>
+         </Action>
+        </Action>
+       </Branch>
+      </Conditional>
+     </Hook>
      <Action Name="MiDashboardVisibleSections = mistv_DashboardV51_rows(GetUIComponentForVariable(&quot;MiDashboard&quot;, true))" Sym="MISTV17-152">
       <Conditional Name="Size(mistv_DashboardV51_cards(GetUIComponentForVariable(&quot;MiDashboard&quot;, true), &quot;recording&quot;)) == 0 &amp;&amp; mistv_DashboardV51_status(GetUIComponentForVariable(&quot;MiDashboard&quot;, true), &quot;recording&quot;) == &quot;No items to display&quot;" Sym="MISTV17-249">
        <Branch Name="true" Sym="MISTV17-247">
@@ -227,7 +250,7 @@
          <Conditional Name="Size(mistv_DashboardV51_cards(GetUIComponentForVariable(&quot;MiDashboard&quot;, true), &quot;continue&quot;)) == 0 &amp;&amp; mistv_DashboardV51_status(GetUIComponentForVariable(&quot;MiDashboard&quot;, true), &quot;continue&quot;) == &quot;No items to display&quot;" Sym="MISTV17-245" ID="960016">
           <Branch Name="true" Sym="MISTV17-243">
            <Action Name="RemoveElement(MiDashboardVisibleSections, &quot;continue&quot;)" Sym="MISTV17-242">
-            <Action Name="AddElement(MiDashboardVisibleSections, &quot;__dashboard_end_1&quot;)" Sym="MISTV28-2" ID="960015"><Action Name="AddElement(MiDashboardVisibleSections, &quot;__dashboard_end_2&quot;)" Sym="MISTV28-1"><Action Name="MiDashboardVisibleSections" Sym="MISTV17-241">
+            <Action Name="MiDashboardVisibleSections" Sym="MISTV17-241" ID="960015">
              <Table Name="Dashboard Section List" Sym="MISTV17-153">
               <NumRows>2</NumRows>
               <NumCols>1</NumCols>
@@ -236,9 +259,9 @@
               <IgnoreThemeProps>true</IgnoreThemeProps>
               <TableComponent Name="MiDashboardSection" Sym="MISTV17-154">
                <TableSubcomp>Cell</TableSubcomp>
-               <FixedWidth>0.95</FixedWidth>
+               <FixedWidth>0.965</FixedWidth>
                <FixedHeight>1.0</FixedHeight>
-               <Panel Sym="MISTV58-1" Name="Dashboard Section Cell"><IgnoreThemeProps>true</IgnoreThemeProps><FixedWidth>1.0</FixedWidth><FixedHeight>=If(MiDashboardSection == "shortcuts", 0.16, 0.43)</FixedHeight><Conditional Name="MiDashboardSection != &quot;__dashboard_end_1&quot; &amp;&amp; MiDashboardSection != &quot;__dashboard_end_2&quot;" Sym="MISTV28-6"><Branch Name="true" Sym="MISTV28-3"><Panel Name="Dashboard Section" Sym="MISTV17-155">
+               <Panel Sym="MISTV58-1" Name="Dashboard Section Cell"><IgnoreThemeProps>true</IgnoreThemeProps><FixedWidth>1.0</FixedWidth><FixedHeight>=If(MiDashboardSection == "shortcuts", 0.16, If(mistv_DashboardV51_posterRow(GetUIComponentForVariable("MiDashboard", true), MiDashboardSection), 0.50, 0.38))</FixedHeight><Panel Name="Dashboard Section" Sym="MISTV17-155">
                 <FixedWidth>1.0</FixedWidth>
                 <FixedHeight>1.0</FixedHeight>
                 <Insets>0.006</Insets>
@@ -384,7 +407,7 @@
                     <FixedWidth>1.0</FixedWidth>
                     <FixedHeight>0.80</FixedHeight>
                     <NumRows>1</NumRows>
-                    <NumCols>=mistv_DashboardLayoutV51_columns(mistv_DashboardV51_cards(GetUIComponentForVariable("MiDashboard", true), MiDashboardSection))</NumCols>
+                    <NumCols>=mistv_DashboardLayoutV51_columns(mistv_DashboardV51_cards(GetUIComponentForVariable("MiDashboard", true), MiDashboardSection), mistv_DashboardV51_posterRow(GetUIComponentForVariable("MiDashboard", true), MiDashboardSection), java_lang_Math_floor(0.9*If(GetUIComponentWidth(GetUIComponentForVariable("MiDashboardHorizontalRow", MiDashboardSection)) &gt; 0, GetUIComponentWidth(GetUIComponentForVariable("MiDashboardHorizontalRow", MiDashboardSection)), 0.85*GetFullUIWidth())), GetFullUIHeight())</NumCols>
                     <Dimensions>2</Dimensions>
                     <IgnoreThemeProps>true</IgnoreThemeProps>
                     <TableComponent Name="MiDashboardCard" Sym="MISTV17-191">
@@ -393,7 +416,7 @@
                      <FixedHeight>1.0</FixedHeight>
                      <Item Name="Dashboard Media" Sym="MISTV17-192">
                       <IgnoreThemeProps>true</IgnoreThemeProps>
-                      <FixedWidth>=mistv_DashboardLayoutV51_width(MiDashboardCard, MiDashboardPosterRow)</FixedWidth>
+                      <FixedWidth>=mistv_DashboardLayoutV51_width(MiDashboardCard, MiDashboardPosterRow, java_lang_Math_floor(0.9*If(GetUIComponentWidth(GetUIComponentForVariable("MiDashboardHorizontalRow", MiDashboardSection)) &gt; 0, GetUIComponentWidth(GetUIComponentForVariable("MiDashboardHorizontalRow", MiDashboardSection)), 0.85*GetFullUIWidth())), GetFullUIHeight())</FixedWidth>
                       <FixedHeight>1.0</FixedHeight>
                       <Attribute Name="MiDashboardMedia" Sym="MISTV17-196">
                        <Value>mistv_DashboardV51_value(MiDashboardCard)</Value>
@@ -404,7 +427,7 @@
                       <Attribute Name="MiDashboardCardKey" Sym="MISTV17-198">
                        <Value>mistv_DashboardV51_key(MiDashboardCard)</Value>
                       </Attribute>
-                      <Attribute Name="MiDashboardEpisodeSeries" Sym="MISTV46-1"><Value>mistv_DashboardV51_seriesCaption(MiDashboardCard)</Value></Attribute><Panel Name="Dashboard artwork" Sym="MISTV29-1"><Shape Name="Dashboard loading surface" Sym="MISTV41-2"><ShapeType>Rectangle</ShapeType><ShapeFill>true</ShapeFill><CornerArc>12</CornerArc><FixedWidth>1.0</FixedWidth><FixedHeight>1.0</FixedHeight><ForegroundColor>=MiCard</ForegroundColor><IgnoreThemeProps>true</IgnoreThemeProps><MouseTransparency>true</MouseTransparency></Shape><AnchorX>0.5</AnchorX><AnchorPointX>0.5</AnchorPointX><AnchorY>0.40</AnchorY><FixedWidth>=If(Focused, 0.98, 0.92)</FixedWidth><FixedHeight>=If(Focused, 0.80, 0.75)</FixedHeight><IgnoreThemeProps>true</IgnoreThemeProps><MouseTransparency>true</MouseTransparency><Conditional Name="mistv_DashboardV51_artwork(MiDashboardCard) != null" Sym="MISTV22-15"><Branch Name="true" Sym="MISTV22-13"><Action Name="mistv_ArtworkV41_image(mistv_DashboardV51_artwork(MiDashboardCard), mistv_DashboardLayoutV51_portrait(MiDashboardCard, MiDashboardPosterRow), GetUIComponentContext())" Sym="MISTV22-12"><Image Name="Dashboard Phoenix Artwork" Sym="MISTV22-11"><FixedWidth>1.0</FixedWidth><FixedHeight>1.0</FixedHeight><ForegroundColor>=If(MiDashboardKind == "viewnext" || MiDashboardKind == "viewprevious" || MiDashboardKind == "viewparent" || mistv_DashboardV51_artwork(MiDashboardCard) == "modern-v8-icons/folder.png" || mistv_DashboardV51_artwork(MiDashboardCard) == "modern-v8-icons/images.png", MiText, "0xFFFFFF")</ForegroundColor><PreserveAspectRatio>true</PreserveAspectRatio><ResizeImage>true</ResizeImage><BGLoad>true</BGLoad><AnchorX>0.5</AnchorX><AnchorPointX>0.5</AnchorPointX><AnchorY>0.5</AnchorY><AnchorPointY>0.5</AnchorPointY><IgnoreThemeProps>true</IgnoreThemeProps><ScaleDiffuse>true</ScaleDiffuse><MouseTransparency>true</MouseTransparency><DiffuseFile>=If(mistv_DashboardLayoutV51_portrait(MiDashboardCard, MiDashboardPosterRow), "modern-v29-assets/poster-mask.png", "modern-v29-assets/landscape-mask.png")</DiffuseFile></Image></Action></Branch><Branch Name="else" Sym="MISTV22-14"><Conditional Name="MiDashboardKind == &quot;folder&quot; || MiDashboardKind == &quot;unsupported&quot;" Sym="MISTV22-10"><Branch Name="true" Sym="MISTV22-8"><Image Name="Phoenix Folder Placeholder" Sym="MISTV22-7"><File>=If(MiDashboardKind == "folder", "modern-v8-icons/folder.png", "modern-v8-icons/images.png")</File><FixedWidth>1.0</FixedWidth><FixedHeight>1.0</FixedHeight><ForegroundColor>=MiMuted</ForegroundColor><PreserveAspectRatio>true</PreserveAspectRatio><ResizeImage>true</ResizeImage><BGLoad>true</BGLoad><AnchorX>0.5</AnchorX><AnchorPointX>0.5</AnchorPointX><AnchorY>0.5</AnchorY><AnchorPointY>0.5</AnchorPointY><IgnoreThemeProps>true</IgnoreThemeProps><ScaleDiffuse>true</ScaleDiffuse><MouseTransparency>true</MouseTransparency><DiffuseFile>=If(mistv_DashboardLayoutV51_portrait(MiDashboardCard, MiDashboardPosterRow), "modern-v29-assets/poster-mask.png", "modern-v29-assets/landscape-mask.png")</DiffuseFile></Image></Branch><Branch Name="else" Sym="MISTV22-9"><Conditional Name="MiDashboardKind == &quot;album&quot;" Sym="MISTV17-222">
+                      <Attribute Name="MiDashboardEpisodeSeries" Sym="MISTV46-1"><Value>mistv_DashboardV51_seriesCaption(MiDashboardCard)</Value></Attribute><Panel Name="Dashboard artwork" Sym="MISTV29-1"><Shape Name="Dashboard loading surface" Sym="MISTV41-2"><ShapeType>Rectangle</ShapeType><ShapeFill>true</ShapeFill><CornerArc>12</CornerArc><FixedWidth>1.0</FixedWidth><FixedHeight>1.0</FixedHeight><ForegroundColor>=MiCard</ForegroundColor><IgnoreThemeProps>true</IgnoreThemeProps><MouseTransparency>true</MouseTransparency></Shape><AnchorX>0.5</AnchorX><AnchorPointX>0.5</AnchorPointX><AnchorY>0.40</AnchorY><FixedWidth>=mistv_DashboardLayoutV51_artWidth(MiDashboardCard, MiDashboardPosterRow, GetUIComponentWidth(GetUIComponentForVariable("MiDashboardCardKey", MiDashboardCardKey)), GetUIComponentHeight(GetUIComponentForVariable("MiDashboardCardKey", MiDashboardCardKey)), GetFullUIHeight())</FixedWidth><FixedHeight>=mistv_DashboardLayoutV51_artHeight(MiDashboardCard, MiDashboardPosterRow, GetUIComponentWidth(GetUIComponentForVariable("MiDashboardCardKey", MiDashboardCardKey)), GetUIComponentHeight(GetUIComponentForVariable("MiDashboardCardKey", MiDashboardCardKey)), GetFullUIHeight())</FixedHeight><IgnoreThemeProps>true</IgnoreThemeProps><MouseTransparency>true</MouseTransparency><Conditional Name="mistv_DashboardV51_artwork(MiDashboardCard) != null" Sym="MISTV22-15"><Branch Name="true" Sym="MISTV22-13"><Action Name="mistv_ArtworkV41_image(mistv_DashboardV51_artwork(MiDashboardCard), mistv_DashboardLayoutV51_portrait(MiDashboardCard, MiDashboardPosterRow), GetUIComponentContext())" Sym="MISTV22-12"><Image Name="Dashboard Phoenix Artwork" Sym="MISTV22-11"><FixedWidth>1.0</FixedWidth><FixedHeight>1.0</FixedHeight><ForegroundColor>=If(MiDashboardKind == "viewnext" || MiDashboardKind == "viewprevious" || MiDashboardKind == "viewparent" || mistv_DashboardV51_artwork(MiDashboardCard) == "modern-v8-icons/folder.png" || mistv_DashboardV51_artwork(MiDashboardCard) == "modern-v8-icons/images.png", MiText, "0xFFFFFF")</ForegroundColor><PreserveAspectRatio>=MiDashboardKind == "viewnext" || MiDashboardKind == "viewprevious" || MiDashboardKind == "viewparent" || mistv_DashboardV51_artwork(MiDashboardCard) == "modern-v8-icons/folder.png" || mistv_DashboardV51_artwork(MiDashboardCard) == "modern-v8-icons/images.png" || MiDashboardKind == "album" || IsPictureFile(MiDashboardMedia)</PreserveAspectRatio><ResizeImage>true</ResizeImage><BGLoad>true</BGLoad><AnchorX>0.5</AnchorX><AnchorPointX>0.5</AnchorPointX><AnchorY>0.5</AnchorY><AnchorPointY>0.5</AnchorPointY><IgnoreThemeProps>true</IgnoreThemeProps><ScaleDiffuse>true</ScaleDiffuse><MouseTransparency>true</MouseTransparency><DiffuseFile>=If(mistv_DashboardLayoutV51_portrait(MiDashboardCard, MiDashboardPosterRow), "modern-v29-assets/poster-mask.png", "modern-v29-assets/landscape-mask.png")</DiffuseFile></Image></Action></Branch><Branch Name="else" Sym="MISTV22-14"><Conditional Name="MiDashboardKind == &quot;folder&quot; || MiDashboardKind == &quot;unsupported&quot;" Sym="MISTV22-10"><Branch Name="true" Sym="MISTV22-8"><Image Name="Phoenix Folder Placeholder" Sym="MISTV22-7"><File>=If(MiDashboardKind == "folder", "modern-v8-icons/folder.png", "modern-v8-icons/images.png")</File><FixedWidth>1.0</FixedWidth><FixedHeight>1.0</FixedHeight><ForegroundColor>=MiMuted</ForegroundColor><PreserveAspectRatio>true</PreserveAspectRatio><ResizeImage>true</ResizeImage><BGLoad>true</BGLoad><AnchorX>0.5</AnchorX><AnchorPointX>0.5</AnchorPointX><AnchorY>0.5</AnchorY><AnchorPointY>0.5</AnchorPointY><IgnoreThemeProps>true</IgnoreThemeProps><ScaleDiffuse>true</ScaleDiffuse><MouseTransparency>true</MouseTransparency><DiffuseFile>=If(mistv_DashboardLayoutV51_portrait(MiDashboardCard, MiDashboardPosterRow), "modern-v29-assets/poster-mask.png", "modern-v29-assets/landscape-mask.png")</DiffuseFile></Image></Branch><Branch Name="else" Sym="MISTV22-9"><Conditional Name="MiDashboardKind == &quot;album&quot;" Sym="MISTV17-222">
                        <Branch Name="true" Sym="MISTV17-205">
                         <Conditional Name="GetAlbumArt(MiDashboardMedia) != null" Sym="MISTV17-204">
                          <Branch Name="true" Sym="MISTV17-200">
@@ -554,16 +577,16 @@
                        </Branch>
                       </Conditional>
                      </Branch></Conditional></Branch></Conditional></Item>
-                    <PadX>0.008</PadX><AnchorX>0.5</AnchorX><AnchorPointX>0.5</AnchorPointX><IgnoreThemeProps>true</IgnoreThemeProps></TableComponent>
+                    <PadX>=mistv_DashboardLayoutV51_gap(GetFullUIHeight())</PadX><AnchorX>0.5</AnchorX><AnchorPointX>0.5</AnchorPointX><IgnoreThemeProps>true</IgnoreThemeProps></TableComponent>
                    <Attribute Name="MiDashboardHorizontalRow" Sym="MISTV19-8"><Value>MiDashboardSection</Value></Attribute><Conditional Name="!IsFirstHPage" Sym="MISTV19-9"><Image Name="Dashboard More left" Sym="MISTV19-10"><File>modern-v8-icons/chevron-left.png</File><AnchorX>0.0</AnchorX><AnchorY>0.5</AnchorY><AnchorPointX>0.0</AnchorPointX><AnchorPointY>0.5</AnchorPointY><FixedWidth>0.04</FixedWidth><FixedHeight>0.45</FixedHeight><ForegroundColor>=MiAccent</ForegroundColor><PreserveAspectRatio>true</PreserveAspectRatio><ResizeImage>true</ResizeImage><BGLoad>true</BGLoad><MouseTransparency>false</MouseTransparency><IgnoreThemeProps>true</IgnoreThemeProps><Attribute Name="MiDashboardMore" Sym="MISTV19-11"><Value>MiDashboardSection + "-left"</Value></Attribute><Action Name="SendEventToUIComponent(GetUIComponentContext(), &quot;Page Left&quot;, 1)" Sym="MISTV28-48" /></Image></Conditional><Conditional Name="!IsLastHPage" Sym="MISTV19-12"><Image Name="Dashboard More right" Sym="MISTV19-13"><File>modern-v8-icons/chevron-right.png</File><AnchorX>0.96</AnchorX><AnchorY>0.5</AnchorY><AnchorPointX>0.0</AnchorPointX><AnchorPointY>0.5</AnchorPointY><FixedWidth>0.04</FixedWidth><FixedHeight>0.45</FixedHeight><ForegroundColor>=MiAccent</ForegroundColor><PreserveAspectRatio>true</PreserveAspectRatio><ResizeImage>true</ResizeImage><BGLoad>true</BGLoad><MouseTransparency>false</MouseTransparency><IgnoreThemeProps>true</IgnoreThemeProps><Attribute Name="MiDashboardMore" Sym="MISTV19-14"><Value>MiDashboardSection + "-right"</Value></Attribute><Action Name="SendEventToUIComponent(GetUIComponentContext(), &quot;Page Right&quot;, 1)" Sym="MISTV28-49" /></Image></Conditional><Attribute Name="FreeformCellSize" Sym="MISTV31-1"><Value>true</Value></Attribute><Attribute Name="MiDashboardPosterRow" Sym="MISTV31-2"><Value>mistv_DashboardV51_posterRow(GetUIComponentForVariable("MiDashboard", true), MiDashboardSection)</Value></Attribute></Table>
                   </Action>
                  </Branch>
                 </Conditional>
                </Panel>
-              </Branch><Branch Name="else" Sym="MISTV28-5"><Panel Name="Dashboard end spacer" Sym="MISTV28-4"><FixedWidth>1.0</FixedWidth><FixedHeight>0.01</FixedHeight><IgnoreThemeProps>true</IgnoreThemeProps><MouseTransparency>true</MouseTransparency></Panel></Branch></Conditional></Panel></TableComponent>
+              </Panel></TableComponent>
              <Attribute Name="FreeformCellSize" Sym="MISTV28-7"><Value>true</Value></Attribute><Attribute Name="MiDashboardScrollTarget" Sym="MISTV28-8"><Value>"Dashboard"</Value></Attribute><Conditional Name="!IsFirstVPage" Sym="MISTV28-12"><Image Name="Dashboard scroll up" Sym="MISTV28-9"><File>modern-v8-icons/chevron-up.png</File><PreserveAspectRatio>true</PreserveAspectRatio><ResizeImage>true</ResizeImage><BGLoad>true</BGLoad><IgnoreThemeProps>true</IgnoreThemeProps><AnchorX>1.0</AnchorX><AnchorPointX>1.0</AnchorPointX><AnchorY>0.0</AnchorY><AnchorPointY>0.0</AnchorPointY><FixedWidth>0.04</FixedWidth><FixedHeight>0.085</FixedHeight><ForegroundColor>=MiAccent</ForegroundColor><MouseTransparency>false</MouseTransparency><AutoRepeatAction>true</AutoRepeatAction><Action Name="SetScrollPosition(-1.0, Max(0.0, Min(1.0, (VScrollIndex-2) / Max(1.0, NumRows - NumRowsPerPage))))" Sym="MISTV28-10" /><Attribute Name="MiDashboardScrollButton" Sym="MISTV28-11"><Value>"Dashboard-up"</Value></Attribute></Image></Conditional><Conditional Name="!IsLastVPage" Sym="MISTV28-16"><Image Name="Dashboard scroll down" Sym="MISTV28-13"><File>modern-v8-icons/chevron-down.png</File><PreserveAspectRatio>true</PreserveAspectRatio><ResizeImage>true</ResizeImage><BGLoad>true</BGLoad><IgnoreThemeProps>true</IgnoreThemeProps><AnchorX>1.0</AnchorX><AnchorPointX>1.0</AnchorPointX><AnchorY>1.0</AnchorY><AnchorPointY>1.0</AnchorPointY><FixedWidth>0.04</FixedWidth><FixedHeight>0.085</FixedHeight><ForegroundColor>=MiAccent</ForegroundColor><MouseTransparency>false</MouseTransparency><AutoRepeatAction>true</AutoRepeatAction><Action Name="SetScrollPosition(-1.0, Max(0.0, Min(1.0, (VScrollIndex) / Max(1.0, NumRows - NumRowsPerPage))))" Sym="MISTV28-14" /><Attribute Name="MiDashboardScrollButton" Sym="MISTV28-15"><Value>"Dashboard-down"</Value></Attribute></Image></Conditional><Conditional Name="!IsFirstVPage || !IsLastVPage" Sym="MISTV28-26"><Panel Name="Dashboard scrollbar track" Sym="MISTV28-19"><AnchorX>1.0</AnchorX><AnchorPointX>1.0</AnchorPointX><AnchorY>0.1</AnchorY><AnchorPointY>0.0</AnchorPointY><FixedWidth>0.035</FixedWidth><FixedHeight>0.8</FixedHeight><MouseTransparency>false</MouseTransparency><IgnoreThemeProps>true</IgnoreThemeProps><Shape Name="Dashboard scrollbar rail" Sym="MISTV28-17"><ShapeType>Rectangle</ShapeType><ShapeFill>true</ShapeFill><AnchorX>0.5</AnchorX><AnchorPointX>0.5</AnchorPointX><AnchorY>0.0</AnchorY><AnchorPointY>0.0</AnchorPointY><FixedWidth>0.14</FixedWidth><FixedHeight>1.0</FixedHeight><ForegroundColor>=MiMuted</ForegroundColor><ForegroundAlpha>0.35</ForegroundAlpha><MouseTransparency>true</MouseTransparency><IgnoreThemeProps>true</IgnoreThemeProps></Shape><Attribute Name="MiDashboardScrollTrack" Sym="MISTV28-18"><Value>"Dashboard"</Value></Attribute><Listener Name="MouseClick" Sym="MISTV28-21"><ListenerEvent>MouseClick</ListenerEvent><Action Name="SetScrollPosition(-1.0, Max(0.0, Min(1.0, RelativeY)))" Sym="MISTV28-20" /></Listener><Listener Name="MouseDrag" Sym="MISTV28-23"><ListenerEvent>MouseDrag</ListenerEvent><Action Name="SetScrollPosition(-1.0, Max(0.0, Min(1.0, RelativeY)))" Sym="MISTV28-22" /></Listener></Panel><Panel Sym="MISTV58-2" Name="Dashboard scrollbar thumb component"><IgnoreThemeProps>true</IgnoreThemeProps><AnchorX>0.99</AnchorX><AnchorY>=0.1 + (0.8 - 0.8 * Min(0.8, Max(0.06, NumRowsPerPage / Max(1.0, NumRows)))) * (VScrollIndex - 1) / Max(1.0, NumRows - NumRowsPerPage)</AnchorY><AnchorPointX>1.0</AnchorPointX><AnchorPointY>0.0</AnchorPointY><FixedWidth>0.016</FixedWidth><FixedHeight>=0.8 * Min(0.8, Max(0.06, NumRowsPerPage / Max(1.0, NumRows)))</FixedHeight><MouseTransparency>true</MouseTransparency><Attribute Name="MiDashboardScrollThumb" Sym="MISTV28-25"><Value>"Dashboard"</Value></Attribute><Shape Name="Dashboard scrollbar thumb" Sym="MISTV28-24"><ShapeType>Rectangle</ShapeType><ShapeFill>true</ShapeFill><AnchorX>0.0</AnchorX><AnchorPointX>0.0</AnchorPointX><AnchorY>0.0</AnchorY><AnchorPointY>0.0</AnchorPointY><FixedWidth>1.0</FixedWidth><FixedHeight>1.0</FixedHeight><ForegroundColor>=MiAccent</ForegroundColor><MouseTransparency>true</MouseTransparency><IgnoreThemeProps>true</IgnoreThemeProps></Shape></Panel></Conditional><FixedWidth>1.0</FixedWidth></Table>
             </Action>
-           </Action></Action></Action>
+           </Action>
           </Branch>
           <Branch Name="else" Sym="MISTV17-244">
            <Action Ref="960015" Name="MiDashboardVisibleSections" />
@@ -133853,6 +133876,25 @@
        <IgnoreThemeProps>false</IgnoreThemeProps>
        <BackgroundComponent>false</BackgroundComponent>
        <MouseTransparency>false</MouseTransparency>
+       <Conditional Name="MiContent == true &amp;&amp; GetProperty(&quot;mistagetv/hide_collapsed_sidebar&quot;, false)" Sym="MISTV66-1">
+        <Item Name="Open miSageTV Menu" Sym="MISTV66-2">
+         <FixedWidth>0.16</FixedWidth>
+         <FixedHeight>1.0</FixedHeight>
+         <ZOffset>1</ZOffset>
+         <IgnoreThemeProps>true</IgnoreThemeProps>
+         <Attribute Name="MiDashboardMenu" Sym="MISTV66-3"><Value>true</Value></Attribute>
+         <Action Name="&quot;modern-v8-icons/menu.png&quot;" Sym="MISTV66-4">
+          <Image Name="Menu" Sym="MISTV66-5">
+           <FixedWidth>0.65</FixedWidth>
+           <FixedHeight>0.65</FixedHeight>
+           <PreserveAspectRatio>true</PreserveAspectRatio>
+           <ResizeImage>true</ResizeImage>
+           <ForegroundColor>=If(Focused,MiSelectedText,MiText)</ForegroundColor>
+          </Image>
+         </Action>
+         <Action Name="SageCommand(&quot;Home&quot;)" Sym="MISTV66-6" />
+        </Item>
+       </Conditional>
        <Action Ref="52474" Name="&quot;REM Handle Menu Title..." />
        <Action Name="&quot;REM Draw BG image, if needed.&quot;" Sym="OPUS4A-180381">
         <Conditional Name="(GetProperty(&quot;show_mouse_icons&quot;, true) &amp;&amp; DontShowBack != true) || (Size(MenuTitle) &gt; 0)" Sym="OPUS4A-181434" />
