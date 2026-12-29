@@ -18,7 +18,7 @@ from pathlib import Path
 import sys
 source, target = map(Path, sys.argv[1:])
 for name in ("DashboardV51", "PhoenixV51", "DashboardLayoutV51",
-             "GemstoneSidebarV8", "GemstoneRailV9"):
+             "GemstoneSidebarV8", "GemstoneRailV9", "GemstoneShortcutsV1"):
     text = (source / (name + ".java")).read_text()
     for before, after in (("DashboardLayoutV51", "DashboardLayoutV66"),
                           ("DashboardV51", "DashboardV66"), ("PhoenixV51", "PhoenixV66"),
@@ -38,7 +38,7 @@ cp="$1/buildoutput/classes/java/main:$here/../modern-menu-v9.jar:$here/../modern
 "$java_bin/javac" --release 8 -cp "$cp" -d "$scratch/classes" \
     "$scratch/source/mistv/DashboardV66.java" "$scratch/source/mistv/PhoenixV66.java" \
     "$scratch/source/mistv/DashboardLayoutV66.java" "$scratch/source/mistv/GemstoneSidebarV11.java" \
-    "$scratch/source/mistv/GemstoneRailV12.java"
+    "$scratch/source/mistv/GemstoneRailV12.java" "$scratch/source/mistv/GemstoneShortcutsV1.java"
 "$java_bin/javac" --release 8 -cp "$scratch/classes:$cp" -d "$scratch/tests" \
     "$scratch/source/mistv/GemstoneSidebarV11Test.java" "$scratch/source/mistv/PhoenixV66Test.java" \
     "$scratch/source/mistv/DashboardLayoutV66Test.java"

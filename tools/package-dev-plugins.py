@@ -99,7 +99,7 @@ def fresh_plugin(name, identifier, kind):
     plugin = ET.Element("SageTVPlugin")
     for key, value in (("Name", name), ("Identifier", identifier),
                        ("Description", "Local development build; not for publication."),
-                       ("Author", "miSageTV"), ("CreationDate", "2026.01.01"),
+                       ("Author", "jusjoken"), ("CreationDate", "2026.01.01"),
                        ("ModificationDate", "2026.01.01"), ("Version", read_version()),
                        ("PluginType", kind)):
         element(plugin, key, value)

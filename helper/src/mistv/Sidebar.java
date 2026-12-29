@@ -12,7 +12,7 @@ public final class Sidebar {
     }
 
     public static List<String> nodes(MenuModel model, String level) {
-        return model == null ? Arrays.asList("Home", "Classic Home", "Standard STV")
+        return model == null ? Arrays.asList("Home", "Classic Home")
                 : model.items(level);
     }
 

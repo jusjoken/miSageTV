@@ -132,6 +132,18 @@ class TargetBuildTest(unittest.TestCase):
         self.assertEqual({key for key in before if before[key] != after[key]}, {"MIGEM1-1"})
         self.assertEqual(after["MIGEM1-1"][3][0], "MIGEMSHARED60-1")
 
+    def test_gemstone_music_and_photo_cards_use_native_browsers(self):
+        output = self.directory / "media-browsers.xml"
+        GEMSTONE.build(SOURCE, ARCHIVE, output, dashboard=True)
+        graph = canonical_graph(ET.parse(output).getroot())
+        action = graph["MIGEMDASH17-229"]
+        self.assertEqual(action[3], ())
+        self.assertIn('MiDashboardKind == "photo" || MiDashboardSection == "photos"', action[1])
+        self.assertIn('ExecuteWidgetChainInCurrentMenuContext', action[1])
+        self.assertIn('"OPUS4A-174617"', action[1])
+        self.assertIn('"OPUS4A-174644"', action[1])
+        self.assertIn("MIGEMDASH17-229", graph["MIGEMDASH17-230"][3])
+
     def test_dashboard_is_separate_and_preserves_native_menu_and_shared_cards(self):
         output = self.directory / "dashboard.xml"
         GEMSTONE.build(SOURCE, ARCHIVE, output, dashboard=True)
@@ -170,8 +182,10 @@ class TargetBuildTest(unittest.TestCase):
         self.assertFalse(before.keys() - graph.keys())
         self.assertEqual(graph["MIGEMDASH-1"][1], "miSageTV Dashboard")
         self.assertEqual(graph["BASE-44343"][1], "Main Menu")
-        self.assertEqual(graph["MIGEMDASH17-134"][3], ())
-        self.assertIn("GemstoneSidebarV11_openSidebar", graph["MIGEMDASH17-134"][1])
+        self.assertEqual(graph["MIGEMDASH17-229"][3], ())
+        self.assertIn('ExecuteWidgetChainInCurrentMenuContext', graph["MIGEMDASH17-229"][1])
+        self.assertIn('"OPUS4A-174617"', graph["MIGEMDASH17-229"][1])
+        self.assertIn('"OPUS4A-174644"', graph["MIGEMDASH17-229"][1])
         self.assertIn("DashboardV66", graph["MIGEMDASH17-254"][1])
         self.assertIn("MIGEMDASH58-1", graph["MIGEMDASH17-154"][3])
         self.assertIn("MIGEMDASH-2", graph["MIGEMDASH-1"][3])

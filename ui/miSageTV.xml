@@ -209,11 +209,11 @@
     </Item>
     <Panel Name="Dashboard Rows" Sym="MISTV17-148">
      <AnchorX>0.01</AnchorX>
-     <AnchorY>0.115</AnchorY>
+     <AnchorY>0.055</AnchorY>
      <AnchorPointX>0.0</AnchorPointX>
      <AnchorPointY>0.0</AnchorPointY>
      <FixedWidth>0.99</FixedWidth>
-     <FixedHeight>0.815</FixedHeight>
+     <FixedHeight>0.875</FixedHeight>
      <IgnoreThemeProps>true</IgnoreThemeProps>
      <Animation>60000,60000,0</Animation>
      <Attribute Name="MiDashboardRows" Sym="MISTV17-149">
@@ -261,7 +261,7 @@
                <TableSubcomp>Cell</TableSubcomp>
                <FixedWidth>0.965</FixedWidth>
                <FixedHeight>1.0</FixedHeight>
-               <Panel Sym="MISTV58-1" Name="Dashboard Section Cell"><IgnoreThemeProps>true</IgnoreThemeProps><FixedWidth>1.0</FixedWidth><FixedHeight>=If(MiDashboardSection == "shortcuts", 0.16, If(mistv_DashboardV51_posterRow(GetUIComponentForVariable("MiDashboard", true), MiDashboardSection), 0.50, 0.38))</FixedHeight><Panel Name="Dashboard Section" Sym="MISTV17-155">
+               <Panel Sym="MISTV58-1" Name="Dashboard Section Cell"><IgnoreThemeProps>true</IgnoreThemeProps><FixedWidth>1.0</FixedWidth><FixedHeight>=0.815 / 0.875 * If(MiDashboardSection == "shortcuts", 0.16, If(mistv_DashboardV51_posterRow(GetUIComponentForVariable("MiDashboard", true), MiDashboardSection), If(mistv_DashboardV51_twoLineRow(GetUIComponentForVariable("MiDashboard", true), MiDashboardSection), 0.46, 0.42), If(mistv_DashboardV51_twoLineRow(GetUIComponentForVariable("MiDashboard", true), MiDashboardSection), 0.35, 0.32)))</FixedHeight><Panel Name="Dashboard Section" Sym="MISTV17-155">
                 <FixedWidth>1.0</FixedWidth>
                 <FixedHeight>1.0</FixedHeight>
                 <Insets>0.006</Insets>
@@ -398,26 +398,32 @@
                     <FontFace>=gFontNameGeneral</FontFace></Theme>
                    </Text>
                   </Action>
-                  <Action Name="mistv_DashboardV51_cards(GetUIComponentForVariable(&quot;MiDashboard&quot;, true), MiDashboardSection)" Sym="MISTV17-189">
+                  <Action Name="mistv_DashboardLayoutV51_pageCards(mistv_DashboardV51_cards(GetUIComponentForVariable(&quot;MiDashboard&quot;, true), MiDashboardSection), mistv_DashboardV51_posterRow(GetUIComponentForVariable(&quot;MiDashboard&quot;, true), MiDashboardSection), java_lang_Math_floor(0.9*If(GetUIComponentWidth(GetUIComponentForVariable(&quot;MiDashboardHorizontalRow&quot;, MiDashboardSection)) &gt; 0, GetUIComponentWidth(GetUIComponentForVariable(&quot;MiDashboardHorizontalRow&quot;, MiDashboardSection)), 0.85*GetFullUIWidth())), GetFullUIHeight())" Sym="MISTV17-189">
                    <Table Name="Dashboard Media Row" Sym="MISTV17-190">
                     <AnchorX>0.0</AnchorX>
-                    <AnchorY>=0.17</AnchorY>
+                    <AnchorY>=0.13</AnchorY>
                     <AnchorPointX>0.0</AnchorPointX>
                     <AnchorPointY>0.0</AnchorPointY>
                     <FixedWidth>1.0</FixedWidth>
-                    <FixedHeight>0.80</FixedHeight>
+                    <FixedHeight>=If(mistv_DashboardV51_twoLineRow(GetUIComponentForVariable("MiDashboard", true), MiDashboardSection), 0.87, 0.952)</FixedHeight>
                     <NumRows>1</NumRows>
                     <NumCols>=mistv_DashboardLayoutV51_columns(mistv_DashboardV51_cards(GetUIComponentForVariable("MiDashboard", true), MiDashboardSection), mistv_DashboardV51_posterRow(GetUIComponentForVariable("MiDashboard", true), MiDashboardSection), java_lang_Math_floor(0.9*If(GetUIComponentWidth(GetUIComponentForVariable("MiDashboardHorizontalRow", MiDashboardSection)) &gt; 0, GetUIComponentWidth(GetUIComponentForVariable("MiDashboardHorizontalRow", MiDashboardSection)), 0.85*GetFullUIWidth())), GetFullUIHeight())</NumCols>
                     <Dimensions>2</Dimensions>
                     <IgnoreThemeProps>true</IgnoreThemeProps>
+                    <Listener Name="Page Right" Sym="MISTV68-1"><ListenerEvent>Page Right</ListenerEvent><Action Name="MiDashboardPageTarget = mistv_DashboardLayoutV51_pageTarget(mistv_DashboardV51_cards(GetUIComponentForVariable(&quot;MiDashboard&quot;, true), MiDashboardSection), MiDashboardPosterRow, java_lang_Math_floor(0.9*If(GetUIComponentWidth(GetUIComponentForVariable(&quot;MiDashboardHorizontalRow&quot;, MiDashboardSection)) &gt; 0, GetUIComponentWidth(GetUIComponentForVariable(&quot;MiDashboardHorizontalRow&quot;, MiDashboardSection)), 0.85*GetFullUIWidth())), GetFullUIHeight(), HScrollIndex, true)" Sym="MISTV68-2" ID="960101"><Conditional Name="MiDashboardPageTarget != null" Sym="MISTV68-3"><Action Name="EnsureVisibilityForVariable(&quot;MiDashboardCard&quot;, MiDashboardPageTarget, 0)" Sym="MISTV68-4"/><Action Name="SetFocusForVariable(&quot;MiDashboardCard&quot;, MiDashboardPageTarget)" Sym="MISTV68-5"/></Conditional></Action></Listener>
+                    <Listener Name="Skip Fwd/Page Right" Sym="MISTV68-6"><ListenerEvent>Skip Fwd/Page Right</ListenerEvent><Action Ref="960101" Name="MiDashboardPageTarget"/></Listener>
+                    <Listener Name="Page Left" Sym="MISTV68-7"><ListenerEvent>Page Left</ListenerEvent><Action Name="MiDashboardPageTarget = mistv_DashboardLayoutV51_pageTarget(mistv_DashboardV51_cards(GetUIComponentForVariable(&quot;MiDashboard&quot;, true), MiDashboardSection), MiDashboardPosterRow, java_lang_Math_floor(0.9*If(GetUIComponentWidth(GetUIComponentForVariable(&quot;MiDashboardHorizontalRow&quot;, MiDashboardSection)) &gt; 0, GetUIComponentWidth(GetUIComponentForVariable(&quot;MiDashboardHorizontalRow&quot;, MiDashboardSection)), 0.85*GetFullUIWidth())), GetFullUIHeight(), HScrollIndex, false)" Sym="MISTV68-8" ID="960102"><Conditional Name="MiDashboardPageTarget != null" Sym="MISTV68-9"><Action Name="EnsureVisibilityForVariable(&quot;MiDashboardCard&quot;, MiDashboardPageTarget, 0)" Sym="MISTV68-10"/><Action Name="SetFocusForVariable(&quot;MiDashboardCard&quot;, MiDashboardPageTarget)" Sym="MISTV68-11"/></Conditional></Action></Listener>
+                    <Listener Name="Skip Bkwd/Page Left" Sym="MISTV68-12"><ListenerEvent>Skip Bkwd/Page Left</ListenerEvent><Action Ref="960102" Name="MiDashboardPageTarget"/></Listener>
                     <TableComponent Name="MiDashboardCard" Sym="MISTV17-191">
                      <TableSubcomp>Cell</TableSubcomp>
                      <FixedWidth>0.90</FixedWidth>
                      <FixedHeight>1.0</FixedHeight>
                      <Item Name="Dashboard Media" Sym="MISTV17-192">
                       <IgnoreThemeProps>true</IgnoreThemeProps>
+                      <FocusableCondition>=mistv_DashboardV51_kind(MiDashboardCard) != "pagepad"</FocusableCondition>
+                      <MouseTransparency>=mistv_DashboardV51_kind(MiDashboardCard) == "pagepad"</MouseTransparency>
                       <FixedWidth>=mistv_DashboardLayoutV51_width(MiDashboardCard, MiDashboardPosterRow, java_lang_Math_floor(0.9*If(GetUIComponentWidth(GetUIComponentForVariable("MiDashboardHorizontalRow", MiDashboardSection)) &gt; 0, GetUIComponentWidth(GetUIComponentForVariable("MiDashboardHorizontalRow", MiDashboardSection)), 0.85*GetFullUIWidth())), GetFullUIHeight())</FixedWidth>
-                      <FixedHeight>1.0</FixedHeight>
+                      <FixedHeight>=If(mistv_DashboardV51_kind(MiDashboardCard) == "pagepad", 0, 1.0)</FixedHeight>
                       <Attribute Name="MiDashboardMedia" Sym="MISTV17-196">
                        <Value>mistv_DashboardV51_value(MiDashboardCard)</Value>
                       </Attribute>
@@ -501,11 +507,11 @@
                       </Branch></Conditional></Branch></Conditional><Attribute Name="MiDashboardArtwork" Sym="MISTV29-2"><Value>true</Value></Attribute><Conditional Name="mistv_DashboardV51_frameText(MiDashboardCard) != &quot;&quot;" Sym="MISTV28-53"><Action Name="mistv_DashboardV51_frameText(MiDashboardCard)" Sym="MISTV28-52"><Text Name="Poster fallback title" Sym="MISTV28-51"><AnchorX>0.08</AnchorX><AnchorY>0.20</AnchorY><FixedWidth>0.84</FixedWidth><FixedHeight>0.30</FixedHeight><ForegroundColor>=MiText</ForegroundColor><WrapText>true</WrapText><AutosizeText>true</AutosizeText><TextAlignment>0.5</TextAlignment><IgnoreThemeProps>true</IgnoreThemeProps></Text></Action></Conditional><Conditional Name="mistv_DashboardV51_badge(MiDashboardCard) != &quot;&quot;" Sym="MISTV28-62"><Panel Name="Dashboard watched badge" Sym="MISTV28-54"><Conditional Name="!(mistv_DashboardV51_badge(MiDashboardCard) == &quot;watched&quot; &amp;&amp; (mistv_DashboardV51_kind(MiDashboardCard) == &quot;media&quot; || mistv_DashboardV51_kind(MiDashboardCard) == &quot;airing&quot;))" Sym="MISTV49-1"><Shape Name="Dashboard count surface" Sym="MISTV28-57"><ShapeType>Rectangle</ShapeType><ShapeFill>true</ShapeFill><FixedWidth>1.0</FixedWidth><FixedHeight>1.0</FixedHeight><ForegroundColor>=If((gCurThemeLoaded == "Modern Light" || java_util_Properties_getProperty(gCurThemeProperties, "Modern/Light", null) == "true"), "0x287D3C", "0x419F50")</ForegroundColor><BackgroundComponent>true</BackgroundComponent><MouseTransparency>true</MouseTransparency><CornerArc>20</CornerArc></Shape></Conditional><AnchorX>0.99</AnchorX><AnchorPointX>1.0</AnchorPointX><AnchorY>0.015</AnchorY><FixedWidth>=If(mistv_DashboardV51_badge(MiDashboardCard) == "watched", If(mistv_DashboardLayoutV51_portrait(MiDashboardCard, MiDashboardPosterRow), 0.17, 0.064), If(mistv_DashboardLayoutV51_portrait(MiDashboardCard, MiDashboardPosterRow), 0.24, 0.09))</FixedWidth><FixedHeight>0.105</FixedHeight><MouseTransparency>true</MouseTransparency><IgnoreThemeProps>true</IgnoreThemeProps><Conditional Name="mistv_DashboardV51_badge(MiDashboardCard) == &quot;watched&quot;" Sym="MISTV28-61"><Branch Name="true" Sym="MISTV28-56"><Action Name="If((mistv_DashboardV51_kind(MiDashboardCard) == &quot;media&quot; || mistv_DashboardV51_kind(MiDashboardCard) == &quot;airing&quot;), gMarkerWatched, &quot;modern-v29-assets/watched-check.png&quot;)" Sym="MISTV49-2"><Image Name="Dashboard watched check" Sym="MISTV28-55"><PreserveAspectRatio>true</PreserveAspectRatio><ResizeImage>true</ResizeImage><BGLoad>true</BGLoad><IgnoreThemeProps>true</IgnoreThemeProps><FixedWidth>=If((mistv_DashboardV51_kind(MiDashboardCard) == "media" || mistv_DashboardV51_kind(MiDashboardCard) == "airing"), 1.0, 0.75)</FixedWidth><FixedHeight>=If((mistv_DashboardV51_kind(MiDashboardCard) == "media" || mistv_DashboardV51_kind(MiDashboardCard) == "airing"), 1.0, 0.75)</FixedHeight><MouseTransparency>true</MouseTransparency><AnchorX>0.5</AnchorX><AnchorY>0.5</AnchorY><AnchorPointX>0.5</AnchorPointX><AnchorPointY>0.5</AnchorPointY><DiffuseFile>=If((mistv_DashboardV51_kind(MiDashboardCard) == "media" || mistv_DashboardV51_kind(MiDashboardCard) == "airing"), null, If(mistv_DashboardLayoutV51_portrait(MiDashboardCard, MiDashboardPosterRow), "modern-v29-assets/poster-mask.png", "modern-v29-assets/landscape-mask.png"))</DiffuseFile></Image></Action></Branch><Branch Name="else" Sym="MISTV28-60"><Action Name="mistv_DashboardV51_badge(MiDashboardCard)" Sym="MISTV28-59"><Text Name="Dashboard unwatched count" Sym="MISTV28-58"><FixedWidth>1.0</FixedWidth><FixedHeight>1.0</FixedHeight><TextAlignment>0.5</TextAlignment><AutosizeText>true</AutosizeText><MouseTransparency>true</MouseTransparency><IgnoreThemeProps>true</IgnoreThemeProps><Theme Name="Dashboard compact typography" Sym="MISTV30-1"><FontFace>=gFontNameGeneral</FontFace><FontSize>7</FontSize><FontStyle>Bold</FontStyle><ForegroundColor>0xFFFFFF</ForegroundColor><ForegroundSelectedColor>0xFFFFFF</ForegroundSelectedColor><ForegroundShadowAlpha>=gButtonNormalShadowAlpha</ForegroundShadowAlpha><ForegroundShadowSelectedAlpha>=gButtonSelectedShadowAlpha</ForegroundShadowSelectedAlpha></Theme></Text></Action></Branch></Conditional></Panel></Conditional><Conditional Name="Focused" Sym="MISTV29-4"><Panel Name="Dashboard artwork focus overlay" Sym="MISTV33-1"><FixedWidth>1.0</FixedWidth><FixedHeight>1.0</FixedHeight><IgnoreThemeProps>true</IgnoreThemeProps><MouseTransparency>true</MouseTransparency><Action Name="If(mistv_DashboardLayoutV51_portrait(MiDashboardCard, MiDashboardPosterRow), &quot;modern-v38-assets/poster-focus.png&quot;, &quot;modern-v38-assets/landscape-focus.png&quot;)" Sym="MISTV41-1"><Image Name="Dashboard artwork focus" Sym="MISTV29-3"><FixedWidth>1.0</FixedWidth><FixedHeight>1.0</FixedHeight><ForegroundColor>=MiAccent</ForegroundColor><MouseTransparency>true</MouseTransparency><AnchorX>0.0</AnchorX><AnchorY>0.0</AnchorY><AnchorPointX>0.0</AnchorPointX><AnchorPointY>0.0</AnchorPointY><PreserveAspectRatio>false</PreserveAspectRatio><ResizeImage>true</ResizeImage><BGLoad>true</BGLoad><IgnoreThemeProps>true</IgnoreThemeProps><DiffuseFile>modern-v40-assets/white.png</DiffuseFile><ScaleDiffuse>true</ScaleDiffuse></Image></Action></Panel></Conditional><AnchorPointY>0.5</AnchorPointY></Panel><Action Name="If(MiDashboardEpisodeSeries != &quot;&quot;, MiDashboardEpisodeSeries, mistv_DashboardV51_title(MiDashboardCard))" Sym="MISTV17-223">
                        <Text Name="" Sym="MISTV17-224">
                         <AnchorX>0.03</AnchorX>
-                        <AnchorY>0.82</AnchorY>
+                        <AnchorY>0.80</AnchorY>
                         <AnchorPointX>0.0</AnchorPointX>
                         <AnchorPointY>0.0</AnchorPointY>
                         <FixedWidth>0.94</FixedWidth>
-                        <FixedHeight>0.08</FixedHeight>
+                        <FixedHeight>0.10</FixedHeight>
                         <WrapText>false</WrapText>
                         <AutosizeText>false</AutosizeText>
                         <Theme Name="Dashboard Text" Sym="MISTV17-225">
@@ -518,11 +524,11 @@
                       </Action>
                       <Conditional Name="MiDashboardEpisodeSeries != &quot;&quot; || MiDashboardSection == &quot;continue&quot;" Sym="MISTV46-2"><Branch Name="true" Sym="MISTV46-3"><Conditional Name="MiDashboardEpisodeSeries != &quot;&quot;" Sym="MISTV46-4"><Action Name="mistv_DashboardV51_title(MiDashboardCard)" Sym="MISTV46-5"><Text Name="Dashboard episode" Sym="MISTV46-6">
                         <AnchorX>0.03</AnchorX>
-                        <AnchorY>0.91</AnchorY>
+                        <AnchorY>0.90</AnchorY>
                         <AnchorPointX>0.0</AnchorPointX>
                         <AnchorPointY>0.0</AnchorPointY>
                         <FixedWidth>0.94</FixedWidth>
-                        <FixedHeight>0.08</FixedHeight>
+                        <FixedHeight>0.10</FixedHeight>
                         <AutosizeText>false</AutosizeText>
                         <Theme Name="Dashboard Text" Sym="MISTV46-7">
                          <ForegroundColor>=MiMuted</ForegroundColor>
@@ -534,11 +540,11 @@
                       </Action></Conditional></Branch><Branch Name="else" Sym="MISTV46-8"><Action Name="mistv_DashboardV51_subtitle(MiDashboardCard)" Sym="MISTV17-226">
                        <Text Name="" Sym="MISTV17-227">
                         <AnchorX>0.03</AnchorX>
-                        <AnchorY>0.92</AnchorY>
+                        <AnchorY>0.90</AnchorY>
                         <AnchorPointX>0.0</AnchorPointX>
                         <AnchorPointY>0.0</AnchorPointY>
                         <FixedWidth>0.94</FixedWidth>
-                        <FixedHeight>0.07</FixedHeight>
+                        <FixedHeight>0.10</FixedHeight>
                         <AutosizeText>false</AutosizeText>
                         <Theme Name="Dashboard Text" Sym="MISTV17-228">
                          <ForegroundColor>=MiMuted</ForegroundColor>
@@ -949,12 +955,6 @@
            <Conditional Name="MiSidebarDestination" Sym="MISTV5-48" ID="960012">
             <Branch Name="&quot;Theme&quot;" Sym="MISTV50-1"><Action Name="Setting = GetProperty(gCurrentThemePropName, gDefaultThemeName)" Sym="MISTV50-2" /><OptionsMenu Ref="27303" Name="Choose UI Theme" /></Branch><Branch Name="&quot;Dashboard settings&quot;" Sym="MISTV17-124">
              <Action Ref="960011" Name="MiDashboardReturnFocus = GetUIComponentForVariable(&quot;Focused&quot;, true)" />
-            </Branch>
-            <Branch Name="&quot;Refresh Menus&quot;" Sym="MISTV7-39">
-             <Action Name="MiNativeMenu = null" Sym="MISTV7-40">
-              <Action Name="AddGlobalContext(&quot;MiNativeMenu&quot;, null)" Sym="MISTV7-41" />
-              <Action Ref="900065" Name="Rebuild menu and return to content" />
-             </Action>
             </Branch>
             <Branch Name="&quot;Home&quot;" Sym="MISTV5-49">
              <Menu Ref="0" Name="Main Menu" />
@@ -221381,7 +221381,7 @@
       <Action Name="&quot;REM Draw the options area BG.&quot;" Sym="MISTV17-42">
        <Action Name="gBlackBGFillSquareImage" Sym="MISTV17-43">
         <Image Name="" Sym="MISTV17-44">
-         <ForegroundAlpha>0.6</ForegroundAlpha>
+         <ForegroundAlpha>0.9</ForegroundAlpha>
          <AnchorX>1.0</AnchorX>
          <AnchorY>0.0</AnchorY>
          <AnchorPointX>1.0</AnchorPointX>
@@ -221503,6 +221503,9 @@
             <FixedHeight>1.0</FixedHeight>
             <WrapText>true</WrapText>
             <AutosizeText>true</AutosizeText>
+            <IgnoreThemeProps>true</IgnoreThemeProps>
+            <TextAlignment>0.0</TextAlignment>
+            <Insets>0,0.01,0,0</Insets>
             <Theme Name="Dashboard Text" Sym="MISTV17-74">
              <ForegroundColor>=gButtonNormalColor</ForegroundColor>
              <ForegroundSelectedColor>=gButtonSelectedColor</ForegroundSelectedColor>

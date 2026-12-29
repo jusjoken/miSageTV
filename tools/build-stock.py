@@ -2,7 +2,7 @@
 import argparse
 from pathlib import Path
 
-from stv_source import DEFAULT_SOURCE, read_source, read_version
+from stv_source import DEFAULT_SOURCE, read_source, read_version, rename_properties
 
 
 def build(source, output, dashboard_runtime=51):
@@ -11,7 +11,8 @@ def build(source, output, dashboard_runtime=51):
     read_source(source)
     if dashboard_runtime not in (51, 61, 62, 63, 64, 65):
         raise ValueError("Unsupported dashboard runtime: " + str(dashboard_runtime))
-    data = source.read_bytes().replace(b"@MISAGETV_VERSION@", read_version().encode("ascii"))
+    data = rename_properties(source.read_bytes().decode("utf-8")).encode("utf-8").replace(
+        b"@MISAGETV_VERSION@", read_version().encode("ascii"))
     if dashboard_runtime != 51:
         runtime = str(dashboard_runtime).encode("ascii")
         data = data.replace(b"DashboardLayoutV51", b"DashboardLayoutV" + runtime).replace(

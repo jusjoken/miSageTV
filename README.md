@@ -253,6 +253,11 @@ updates and restart when SageTV requests it. On each rebuild use a higher
 replace the manifest last. Subdirectories avoid SageTV's automatic timestamp
 version suffix, which can exceed its signed integer version parser.
 
+Settings now use the `misagetv/` property prefix. Existing `modern_stv/` and
+`mistagetv/` settings are not migrated automatically; copy needed values to
+the new prefix while SageTV is stopped, preserving any existing new values.
+Check both server and client properties and back them up first.
+
 The runtime installs all helper classes as one `JARs/misagetv.jar`. Keep it that
 way: the Windows `SageTV.exe` launcher lists every JAR in a fixed 4096-character
 buffer and crashes at startup, before logging, if the list is longer. Remove any
@@ -268,7 +273,8 @@ and comparing the resulting widget graphs, not by comparing ZIP hashes.
 
 The runtime, imports, stock enable/disable and uninstall/reinstall, and a
 numbered runtime update have been exercised on a Linux Docker test server.
-Windows installation and full server rollback still need package-level testing.
+Windows installation and updates have also been exercised; full server rollback
+still needs package-level testing.
 
 ### Current shared-source workflow
 
@@ -342,12 +348,8 @@ Both targets reserve the rail once and use a small shared content inset:
 the header and shelves start 15 pixels beyond the 89-pixel rail at the tested
 resolution, reclaiming the extra gutter without overlapping the sidebar.
 
-This step establishes the XML source/build boundary, not release packaging.
-The optional Gemstone dashboard proof below uses the same authoring source.
-Gemstone STVi export/import and plugin manifests remain unvalidated. The
-existing exporter below is validated for stock only; do not use the stock patch
-over Gemstone. Prototype-named Java helpers and release packaging can be
-consolidated separately without reopening the shared UI design.
+The Gemstone dashboard below uses the same authoring source. Build a separate
+STVi patch for each target; do not use the stock patch over Gemstone.
 
 ### Shared Gemstone dashboard, sidebar and footer proof
 
@@ -355,8 +357,9 @@ The optional dashboard target adds a separate **miSageTV Dashboard** menu and
 a Dashboard destination to the ADM sidebar. Gemstone's Main Menu remains intact.
 The shared shelves, artwork, captions, Phoenix navigation and settings are
 reused; a standalone flag permits shelves without discovering stock menus.
-Stock shortcuts and their configuration are omitted. Browse actions currently
-open the root ADM sidebar rather than a section-specific destination.
+Shortcuts use Gemstone dynamic menus and can be selected and reordered in
+Dashboard Settings. Browse actions currently open the root ADM sidebar rather
+than a section-specific destination.
 
 ```sh
 JAVA_HOME=/path/to/jdk11 bash helper/build-gemstone-dashboard-v8.sh \
@@ -399,8 +402,7 @@ The builder accepts the verified 1.0606 archive by default; a different base
 requires its expected SHA-256 explicitly. The development plugin uses the
 tested 1.0701 base; it is not a published release.
 
-Two plugin manifests, Gemstone STVi import validation and ADM-aware
-dashboard shortcuts remain follow-up work.
+Development plugin manifests and STVi imports are available for both targets.
 
 The V7 helper required above depends on the earlier V2/V3/V4/V5 helper JARs.
 Their build scripts and tests remain in `helper/`: run the scripts in version

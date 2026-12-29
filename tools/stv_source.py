@@ -12,6 +12,16 @@ DEFAULT_SOURCE = Path(__file__).resolve().parents[1] / "ui" / "miSageTV.xml"
 VERSION_FILE = DEFAULT_SOURCE.parent.parent / "VERSION"
 
 
+# The authoring STV still uses the prototype property names; builds publish misagetv/.
+PROPERTY_RENAMES = (("mistagetv/", "misagetv/"), ("modern_stv/", "misagetv/"))
+
+
+def rename_properties(text):
+    for before, after in PROPERTY_RENAMES:
+        text = text.replace(before, after)
+    return text
+
+
 def read_version():
     version = VERSION_FILE.read_text(encoding="ascii").strip()
     if not re.fullmatch(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)", version):
@@ -25,6 +35,11 @@ def read_source(path):
     for node in root.iter(NS + "Attribute"):
         if node.get("Name") == "MiSageTVVersion":
             node.find(NS + "Value").text = '"' + version + '"'
+    for node in root.iter():
+        if node.get("Name"):
+            node.set("Name", rename_properties(node.get("Name")))
+        if node.text:
+            node.text = rename_properties(node.text)
     graph = canonical_graph(root)
     for symbol in ("MISTV3-1", "MISTV3-24"):
         if symbol not in graph:

@@ -1,5 +1,6 @@
 package mistv;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public final class DashboardLayoutV51 {
@@ -21,6 +22,7 @@ public final class DashboardLayoutV51 {
     }
 
     public static int width(DashboardV51.Card card, boolean posterRow, int available, int height) {
+        if ("pagepad".equals(DashboardV51.kind(card))) return 0;
         int preferred = Math.max(1, Math.round(
                 (portrait(card, posterRow) ? POSTER_WIDTH : LANDSCAPE_WIDTH) * height));
         return Math.min(Math.max(1, available), preferred);
@@ -52,18 +54,49 @@ public final class DashboardLayoutV51 {
         if (available <= 0 || height <= 0) return 1;
         int gap = gap(height);
         int minimum = Math.max(1, Math.round(POSTER_WIDTH * height));
-        int columns = Math.max(1, Math.min(20, (available + gap) / (minimum + gap)));
-        int left = 0;
+        return Math.max(1, Math.min(20, (available + gap) / (minimum + gap)));
+    }
+
+    public static List<DashboardV51.Card> pageCards(List<DashboardV51.Card> cards, boolean posterRow,
+            int available, int height) {
+        if (cards.isEmpty() || available <= 0 || height <= 0) return cards;
+        int columns = columns(cards, posterRow, available, height);
+        int count = 0;
         long occupied = 0;
-        // Native end-page clamping counts items, not pixels. Every full logical
-        // page must fit, including a final page starting inside a mixed row.
-        for (int right = 0; right < cards.size(); right++) {
-            occupied += width(cards.get(right), posterRow, available, height) + (right > left ? gap : 0);
-            while (occupied > available) {
-                columns = Math.min(columns, right - left);
-                occupied -= width(cards.get(left++), posterRow, available, height) + gap;
-            }
+        for (int i = cards.size() - 1; i >= 0 && count < columns; i--) {
+            long next = occupied + width(cards.get(i), posterRow, available, height) + (count > 0 ? gap(height) : 0);
+            if (next > available) break;
+            occupied = next;
+            count++;
         }
-        return Math.max(1, columns);
+        List<DashboardV51.Card> padded = new ArrayList<>(cards);
+        // SageTV clamps the last scroll position by item count, not card width.
+        for (int i = count; i < columns; i++)
+            padded.add(new DashboardV51.Card(null, "pagepad:" + i, "pagepad", "", "", 0));
+        return padded;
+    }
+
+    public static DashboardV51.Card pageTarget(List<DashboardV51.Card> cards, boolean posterRow,
+            int available, int height, int scrollIndex, boolean forward) {
+        if (cards.isEmpty() || available <= 0 || height <= 0) return null;
+        int start = Math.max(0, Math.min(cards.size() - 1, scrollIndex - 1));
+        int direction = forward ? 1 : -1;
+        int index = forward ? start : start - 1;
+        int count = 0;
+        long occupied = 0;
+        int columns = columns(cards, posterRow, available, height);
+        while (index >= 0 && index < cards.size() && count < columns) {
+            long next = occupied + width(cards.get(index), posterRow, available, height)
+                    + (count > 0 ? gap(height) : 0);
+            if (next > available) break;
+            occupied = next;
+            count++;
+            index += direction;
+        }
+        if (forward) {
+            if (index >= cards.size()) return null;
+            return cards.get(index);
+        }
+        return count == 0 ? null : cards.get(index + 1);
     }
 }

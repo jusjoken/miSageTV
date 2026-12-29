@@ -2,6 +2,7 @@
 import argparse
 import copy
 import hashlib
+import re
 from pathlib import Path
 import xml.etree.ElementTree as ET
 import zipfile
@@ -40,10 +41,78 @@ LEGACY_SHARED_SYMBOLS = (
 )
 
 
+def restyle_options(source, host):
+    """Draw the sidebar and dashboard settings popups like Gemstone's options menus."""
+    def native(key):
+        source[key] = host[key]
+        return key
+
+    def contains(key, target):
+        return key == target or any(contains(child, target) for child in source.get(key, (None, []))[1])
+
+    def put(node, field, value):
+        element = node.find(NS + field)
+        if element is None:
+            element = ET.SubElement(node, NS + field)
+        element.text = value
+
+    colors = {field: host["JUSJOKEN-3084918"][0].findtext(NS + field) for field in (
+        "ForegroundColor", "ForegroundSelectedColor", "ForegroundShadowColor",
+        "ForegroundShadowAlpha", "ForegroundShadowSelectedColor",
+        "ForegroundShadowSelectedAlpha")}
+    colors["ForegroundSelectedColor"] = colors["ForegroundColor"]
+
+    def style(key, seen):
+        if key in seen or key not in source:
+            return
+        seen.add(key)
+        node, children = source[key]
+        if node.tag == NS + "Theme" and key.startswith("MISTV"):
+            for field, value in colors.items():
+                put(node, field, value)
+        elif node.tag == NS + "Text":
+            # Without this the inherited theme's text widget overrides these settings.
+            put(node, "IgnoreThemeProps", "true")
+            put(node, "TextAlignment", "0.0")
+            put(node, "TextShadow", "false")
+            put(node, "Insets", "0,0.01,0,0")
+            if node.find(NS + "ForegroundColor") is not None:
+                put(node, "ForegroundColor", colors["ForegroundColor"])
+        for child in children:
+            style(child, seen)
+
+    # Theme popup, its panel background, width attribute and the in-panel header.
+    for menu, theme, popup, background, width, body, header in (
+            ("MISTV12-4", "MISTV13-1", "MISTV13-2", "MISTV13-12", "MISTV13-23",
+             "MISTV13-25", "MISTV12-7"),
+            ("MISTV17-11", "MISTV17-33", "MISTV17-34", "MISTV17-44", "MISTV17-54",
+             "MISTV17-58", "MISTV17-60")):
+        style(menu, {"MISTV28-85"})  # the number keypad stays centred
+        layers = source[popup][1]
+        drawing = [child for child in layers if contains(child, background)]
+        headers = [child for child in source[body][1] if contains(child, header)]
+        if len(drawing) != 1 or len(headers) != 1:
+            raise ValueError("Unexpected options popup layout: " + menu)
+        layers[layers.index(drawing[0])] = native("JUSJOKEN-3084916")
+        # Gemstone draws the title sideways along the panel edge.
+        source[body][1].remove(headers[0])
+        layers.extend(native("JUSJOKEN-" + key) for key in (
+            "3085643", "3084897", "2614237", "11697008", "11697009", "11697010", "11697011"))
+        put(source[width][0], "Value", "0.33")
+
+
 def bind_dashboard(host, source_path):
     source = flat_widgets(read_source(source_path))
     source["MISTV17-134"][0].set("Name", "mistv_GemstoneSidebarV11_openSidebar(GetUIComponentContext())")
     source["MISTV17-134"][1][:] = []
+    for symbol in ("OPUS4A-174617", "OPUS4A-174644"):
+        if symbol not in host:
+            raise ValueError("Missing native Gemstone media browser action: " + symbol)
+    source["MISTV17-229"][0].set("Name",
+        'ExecuteWidgetChainInCurrentMenuContext(FindWidgetBySymbol(If('
+        'MiDashboardKind == "photo" || MiDashboardSection == "photos",'
+        '"OPUS4A-174617","OPUS4A-174644")))')
+    source["MISTV17-229"][1][:] = []
     source["MISTV12-26"][0].set("Name", "mistv_GemstoneSidebarV11_closeSettings(GetUIComponentContext())")
     source["MISTV12-26"][1][:] = []
     for node, _ in source.values():
@@ -51,12 +120,20 @@ def bind_dashboard(host, source_path):
             field = "Name" if element is node else None
             text = element.get(field, "") if field else element.text or ""
             text = text.replace("DashboardLayoutV51", "DashboardLayoutV66").replace("DashboardV51", "DashboardV66")
+            if re.search(r"mistv_DashboardV66_(shortcuts|shortcutText|settings|settingText|change)\(", text):
+                text = text.replace("MiNativeMenu", "MiShortcuts")
             if "mistv_DashboardV66_" in text:
                 text = text.replace("MiNativeMenu", "null")
             if field:
                 element.set(field, text)
             elif element.text:
                 element.text = text
+    # Stock shortcuts open native stock menus; Gemstone ones come from its own dynamic menus.
+    source["MISTV17-183"][0].set("Name",
+        "mistv_GemstoneShortcutsV1_activate(MiShortcuts, MiDashboardShortcut)")
+    source["MISTV17-183"][1][:] = []
+    source["MISTV19-15"][0].set("Name",
+        '"modern-v8-icons/" + mistv_GemstoneShortcutsV1_image(MiShortcuts, MiDashboardShortcut) + ".png"')
     for field, text in (("AnchorX", "0.0"), ("FixedWidth", "1.0")):
         source["MISTV4-20"][0].find(NS + field).text = text
     portrait = "mistv_DashboardLayoutV66_portrait(MiDashboardCard, MiDashboardPosterRow)"
@@ -74,6 +151,7 @@ def bind_dashboard(host, source_path):
         if ignore_theme is None:
             ignore_theme = ET.SubElement(node, NS + "IgnoreThemeProps")
         ignore_theme.text = "true"
+    restyle_options(source, host)
     source["MISTV7-34"][0].find(NS + "Value").text = "null"
     source["MISTV4-1"][0].find(NS + "Value").text = "false"
     source["MISTV4-3"][0].find(NS + "Value").text = '"Dashboard"'
@@ -129,8 +207,13 @@ def bind_dashboard(host, source_path):
     home = add("MIGEMDASH-5", "Listener", "Home - Gemstone Sidebar", [
         add("MIGEMDASH-6", "Action", "mistv_GemstoneSidebarV11_openSidebar(GetUIComponentContext())")],
         {"ListenerEvent": "Home"})
+    shortcuts = add("MIGEMDASH-7", "Attribute", "MiShortcuts",
+                    properties={"Value": "mistv_GemstoneShortcutsV1_create(GetUIComponentContext())"})
+    # Gemstone's options menus size themselves from these page attributes.
+    page_heights = [add("MIGEMDASH-8", "Attribute", "HeaderPanelHeight", properties={"Value": "0.0"}),
+                    add("MIGEMDASH-9", "Attribute", "FooterPanelHeight", properties={"Value": "0.0"})]
     add("MIGEMDASH-1", "Menu", "miSageTV Dashboard", [
-        standalone, translation["MISTV3-2"],
+        standalone, *page_heights, shortcuts, translation["MISTV3-2"],
         *[translation[key] for key in roots if source[key][0].tag == NS + "Attribute"],
         translation["MISTV6-10"], translation["MISTV4-20"], after, focus, home,
         *[translation[key] for key in roots if source[key][0].tag == NS + "Hook"]])
@@ -139,7 +222,9 @@ def bind_dashboard(host, source_path):
     button_children[button_children.index("MIGEMDASH17-5")] = "JUSJOKEN-3084836"
     label = add("MIGEMOPTIONS-LABEL", "Action", '"Dashboard Settings"', ["JUSJOKEN-3286779"])
     option = add("MIGEMOPTIONS-ITEM", "Item", "Options", [
-        label, "MIGEMDASH17-5",
+        label, add("MIGEMOPTIONS-CLOSE", "Action", "CloseOptionsMenu()", [
+            add("MIGEMOPTIONS-TITLE", "Action",
+                'Gemstone_util_OptionsTitleSet(1,"Dashboard Settings")', ["MIGEMDASH17-5"])]),
         add("MIGEMOPTIONS-IDENTITY", "Attribute", "OptionsThisItem",
             properties={"Value": '"miDashboardSettings"'})])
     panel = add("MIGEMOPTIONS-PANEL", "Panel", "Dashboard Settings", [option],
@@ -214,7 +299,7 @@ def bind_dashboard(host, source_path):
     changed = bind_rails(host, source)
     host["MIGEMDASH17-126"][0].find(NS + "FixedWidth").text = "0.20"
     host["MIGEMDASH4-20"][0].find(NS + "FixedWidth").text = (
-        '=If(GetProperty("mistagetv/hide_collapsed_sidebar",false),'
+        '=If(GetProperty("misagetv/hide_collapsed_sidebar",false),'
         '1.0,0.95-MiSidebarEdgeWidth)-If(' + widget_visible
         + ',Gemstone_util_GetOptionName("Widgets","WidgetWidth","7")*.038,0.0)')
     host["BASE-88605"][1].append(add(
@@ -297,7 +382,7 @@ def bind_rails(host, source):
     condition = "MIGEMRAIL" + root_condition[len("MIGEM"):]
     host[condition][0].set("Name",
         'GetUIComponentForVariable("MiGemSidebarPopup",true)==null && '
-        '!GetProperty("mistagetv/hide_collapsed_sidebar",false)')
+        '!GetProperty("misagetv/hide_collapsed_sidebar",false)')
     attrs = [
         add("MIGEMRAIL-MODEL", "Attribute", "MiNativeMenu", properties={
             "Value": "mistv_GemstoneSidebarV11_create(GetUIComponentContext())"}),
@@ -306,20 +391,32 @@ def bind_rails(host, source):
     ]
     rail_root = add("MIGEMRAIL-ROOT", "Panel", "miSageTV Collapsed Sidebar", attrs + [rail], {
         "AnchorX": "0.0", "AnchorY": "0.0", "AnchorPointX": "0.0", "AnchorPointY": "0.0",
-        "FixedWidth": '=If(GetProperty("mistagetv/hide_collapsed_sidebar",false),0.0,0.05+MiSidebarEdgeWidth)',
+        "FixedWidth": '=If(GetProperty("misagetv/hide_collapsed_sidebar",false),0.0,0.05+MiSidebarEdgeWidth)',
         "FixedHeight": "1.0", "ZOffset": "999", "IgnoreThemeProps": "true"})
-    prop("MIGEMDASH4-20", "AnchorX", '=If(GetProperty("mistagetv/hide_collapsed_sidebar",false),0.0,0.05+MiSidebarEdgeWidth)')
-    prop("MIGEMDASH4-20", "FixedWidth", '=If(GetProperty("mistagetv/hide_collapsed_sidebar",false),1.0,0.95-MiSidebarEdgeWidth)')
+    prop("MIGEMDASH4-20", "AnchorX", '=If(GetProperty("misagetv/hide_collapsed_sidebar",false),0.0,0.05+MiSidebarEdgeWidth)')
+    prop("MIGEMDASH4-20", "FixedWidth", '=If(GetProperty("misagetv/hide_collapsed_sidebar",false),1.0,0.95-MiSidebarEdgeWidth)')
     host["MIGEMDASH-1"][1].append(rail_root)
     focus_hook = next(children for node, children in host.values()
                       if node.tag == NS + "Hook" and node.get("Name") == "MenuNeedsDefaultFocus"
                       and any("GemstoneSidebarV11_focus" in host[child][0].get("Name", "") for child in children))
     focus_hook[:] = [
         add("MIGEMRAIL-FOCUS", "Action",
-            'SetFocusForVariable("MiSidebarNode",If(MiGemSidebarFocus==null,'
-            'mistv_GemstoneSidebarV11_focus(MiNativeMenu),MiGemSidebarFocus))'),
-        add("MIGEMRAIL-CLEAR", "Action", 'AddGlobalContext("MiGemSidebarFocus",null)')
+            'SetFocusForVariable("MiSidebarNode",If(MiGemSidebarLevel==null,'
+            'mistv_GemstoneSidebarV11_focus(MiNativeMenu),'
+            'GetElement(mistv_GemstoneSidebarV11_nodes(MiNativeMenu,MiSidebarLevel),0)))'),
+        add("MIGEMRAIL-CLEAR", "Action", 'AddGlobalContext("MiGemSidebarLevel",null)')
     ]
+    # The rail asks the popup to open inside a submenu.
+    popup = host["MIGEM3-5"][1]
+    attributes = {host[key][0].get("Name"): key for key in popup
+                  if host[key][0].tag == NS + "Attribute"}
+    level, model = attributes.get("MiSidebarLevel"), attributes.get("MiNativeMenu")
+    if not level or not model:
+        raise ValueError("Missing sidebar popup attributes")
+    prop(level, "Value", "mistv_GemstoneSidebarV11_level(MiNativeMenu,MiGemSidebarLevel)")
+    # Attributes evaluate in order and the level lookup needs the model.
+    popup.remove(model)
+    popup.insert(popup.index(level), model)
     host["MIGEM3-1"][1].append(add("MIGEMRAIL-REFRESH", "Action", 'RefreshArea("miSageTV Collapsed Sidebar")'))
     host["MIGEM3-5"][1].extend([
         add("MIGEMRAIL-POPUP", "Attribute", "MiGemSidebarPopup", properties={"Value": "true"}),
@@ -393,9 +490,9 @@ def bind_rails(host, source):
             raise ValueError("Native screen has no content: " + key)
         wrapper = add("MIGEMCONTENT-" + key, "Panel", "miSageTV Content: " + node.get("Name", ""),
                       ["MIGEMDASH4-21"] + list(dict.fromkeys(drawing)), {
-                          "AnchorX": '=If(GetProperty("mistagetv/hide_collapsed_sidebar",false),0.0,0.05+MiSidebarEdgeWidth)',
+                          "AnchorX": '=If(GetProperty("misagetv/hide_collapsed_sidebar",false),0.0,0.05+MiSidebarEdgeWidth)',
                           "AnchorY": "0.0", "AnchorPointX": "0.0", "AnchorPointY": "0.0",
-                          "FixedWidth": '=If(GetProperty("mistagetv/hide_collapsed_sidebar",false),1.0,0.95-MiSidebarEdgeWidth)',
+                          "FixedWidth": '=If(GetProperty("misagetv/hide_collapsed_sidebar",false),1.0,0.95-MiSidebarEdgeWidth)',
                           "FixedHeight": "1.0", "IgnoreThemeProps": "true",
                           "WrapHNav": "false", "WrapVNav": "false"})
         palette = ["MIGEMDASH52-1"] + ["MIGEMDASH6-" + str(index) for index in range(2, 10)]
@@ -415,8 +512,11 @@ def build(source_path, archive, output, dashboard=False, archive_sha256=ARCHIVE_
     source, native = flat_widgets(read_source(source_path)), flat_widgets(original)
     host = copy.deepcopy(native)
     if dashboard:
-        source["MISTV64-15"][0].set("Name",
-            "mistv_GemstoneSidebarV11_openSettings(GetUIComponentContext())")
+        opener = ET.Element(NS + "Action", {"Sym": "MISTV64-90", "Name":
+            "mistv_GemstoneSidebarV11_openSettings(GetUIComponentContext())"})
+        source["MISTV64-90"] = (opener, [])
+        source["MISTV64-15"][0].set("Name", 'Gemstone_util_OptionsTitleSet(1,"Sidebar Options")')
+        source["MISTV64-15"][1][:] = ["MISTV64-90"]
     else:
         source["MISTV56-1"][1].remove("MISTV64-1")
         source["MISTV11-7"][1][:] = ["MISTV11-8"]

@@ -27,10 +27,11 @@ public final class SidebarThemeV51Test {
         ModuleGroup group = new ModuleGroup();
         group.defaultModule = tv.sage.mod.Module.loadXML(group, group.symbolMap, new File(args[0]));
         MenuModel model = new MenuModel(group.symbolMap.get("BASE-44343"), new Catbert.Context(), null);
+        SidebarV15Test.check(model);
         String setup = model.parent("Appearance");
         List<String> original = model.items(setup);
         List<String> settings = DashboardV51.nodes(model, "Sidebar settings");
-        check(settings.equals(Arrays.asList("Refresh Menus", "Sidebar Options", "Theme")),
+        check(settings.equals(Arrays.asList("Theme")),
                 "Theme shortcut must replace Appearance, not add a second appearance system");
         check(!DashboardV51.nodes(model, setup).contains("Appearance")
                 && DashboardV51.nodes(model, setup).contains("Dashboard settings"),
@@ -47,7 +48,7 @@ public final class SidebarThemeV51Test {
                 "Shortcut editor must not resolve synthetic Theme through the native menu model");
         settings.clear();
         check(model.items(setup).equals(original)
-                && DashboardV51.nodes(model, "Sidebar settings").size() == 3,
+                && DashboardV51.nodes(model, "Sidebar settings").size() == 1,
                 "Theme shortcut mutated the native menu model");
         check(DashboardV51.nodes(null, "Root").equals(Sidebar.nodes(null, "Root"))
                 && !DashboardV51.group(null, "Theme") && DashboardV51.choices(null).isEmpty(),

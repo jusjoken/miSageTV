@@ -17,7 +17,7 @@ import sage.UIManager;
 import sage.ZPseudoComp;
 
 public final class DashboardV51 {
-    private static final String PREFIX = "modern_stv/dashboard/";
+    private static final String PREFIX = "misagetv/dashboard/";
     private static final String UNSET = "__default__";
     private static final int LIMIT = 12;
     private static final List<String> SECTIONS = Collections.unmodifiableList(Arrays.asList(
@@ -28,6 +28,14 @@ public final class DashboardV51 {
 
     interface Source {
         Object get(String expression, Object candidate) throws Exception;
+    }
+
+    /** Shortcut targets for a skin that has no stock MenuModel. */
+    public interface Shortcuts {
+        List<String> choices();
+        String label(String key);
+        String listLabel(String key);
+        List<String> defaults();
     }
 
     public static final class Card {
@@ -217,7 +225,8 @@ public final class DashboardV51 {
         Object nativeModel = component(ui).getRelatedContext().get("MiNativeMenu");
         MenuModel model = nativeModel instanceof MenuModel ? (MenuModel) nativeModel : null;
         order = visibleRows(order, model, Boolean.TRUE.equals(
-                component(ui).getRelatedContext().get("MiDashboardStandalone")));
+                component(ui).getRelatedContext().get("MiDashboardStandalone")),
+                component(ui).getRelatedContext().get("MiShortcuts") instanceof Shortcuts);
         State state = state(component(ui));
         synchronized (state) {
             if (state.phoenix.available)
@@ -228,9 +237,14 @@ public final class DashboardV51 {
     }
 
     static List<String> visibleRows(List<String> order, MenuModel model, boolean standalone) {
+        return visibleRows(order, model, standalone, false);
+    }
+
+    static List<String> visibleRows(List<String> order, MenuModel model, boolean standalone, boolean shortcuts) {
         if (model == null && !standalone) return Collections.emptyList();
-        if (model == null) order.remove("shortcuts");
-        else order.removeIf(section -> !section.startsWith(PhoenixV51.PREFIX)
+        if (model == null) {
+            if (!shortcuts) order.remove("shortcuts");
+        } else order.removeIf(section -> !section.startsWith(PhoenixV51.PREFIX)
                 && !"shortcuts".equals(section) && target(model, section).isEmpty());
         return order;
     }
@@ -538,6 +552,19 @@ public final class DashboardV51 {
         return false;
     }
 
+    public static boolean twoLineRow(Object ui, String section) {
+        return hasSecondLine(cards(ui, section), section);
+    }
+
+    static boolean hasSecondLine(List<Card> cards, String section) {
+        for (Card card : cards) {
+            if (!seriesCaption(card).isEmpty()
+                    || (!"continue".equals(section) && card.subtitle != null && !card.subtitle.isEmpty()))
+                return true;
+        }
+        return false;
+    }
+
     static int parsePageSize(String text) {
         if (text == null || !text.matches("[0-9]+"))
             throw new IllegalArgumentException("Enter a positive whole number.");
@@ -668,10 +695,11 @@ public final class DashboardV51 {
         if (target >= 0 && target < values.size()) Collections.swap(values, index, target);
     }
 
-    public static List<String> choices(MenuModel model) {
+    public static List<String> choices(Object model) {
+        if (model instanceof Shortcuts) return new ArrayList<>(((Shortcuts) model).choices());
         List<String> result = new ArrayList<>();
         if (model != null) {
-            collect(model, "Root", result);
+            collect((MenuModel) model, "Root", result);
             result.add("Theme");
         }
         return result;
@@ -729,8 +757,13 @@ public final class DashboardV51 {
         }
     }
 
-    public static String shortcutText(MenuModel model, String key) {
-        if (model == null || key == null) return "";
+    public static String shortcutText(Object source, String key) {
+        if (source == null || key == null) return "";
+        if (source instanceof Shortcuts) {
+            Shortcuts provided = (Shortcuts) source;
+            return provided.choices().contains(key) ? provided.label(key) : "Unavailable shortcut";
+        }
+        MenuModel model = (MenuModel) source;
         if ("Theme".equals(key)) return "Theme...";
         if (!choices(model).contains(key)) return "Unavailable shortcut";
         if (key.endsWith("/OPUS4A-174097")) return "Recordings";
@@ -741,7 +774,7 @@ public final class DashboardV51 {
         return model.label(key);
     }
 
-    public static List<String> shortcuts(Object ui, MenuModel model) throws Exception {
+    public static List<String> shortcuts(Object ui, Object model) throws Exception {
         List<String> choices = choices(model);
         String saved = property(ui, "shortcuts", UNSET);
         if (!UNSET.equals(saved)) {
@@ -749,6 +782,7 @@ public final class DashboardV51 {
             if (result.size() > 8) throw new IllegalArgumentException("Too many saved dashboard shortcuts");
             return new ArrayList<>(result);
         }
+        if (model instanceof Shortcuts) return new ArrayList<>(((Shortcuts) model).defaults());
         List<String> result = new ArrayList<>();
         for (String symbol : new String[] {"OPUS4A-174097", "OPUS4A-125739", "OPUS4A-125736",
                 "OPUS4A-174242", "OPUS4A-174428", "OPUS4A-125545"})
@@ -758,7 +792,7 @@ public final class DashboardV51 {
         return result;
     }
 
-    public static List<String> settings(Object ui, String page, MenuModel model) throws Exception {
+    public static List<String> settings(Object ui, String page, Object model) throws Exception {
         if ("presentation".equals(page)) return Arrays.asList("standard", "fanart", "views");
         if ("views".equals(page)) {
             State state = state(component(ui));
@@ -771,7 +805,8 @@ public final class DashboardV51 {
         }
         if ("sections".equals(page)) {
             List<String> result = sections(ui);
-            if (Boolean.TRUE.equals(component(ui).getRelatedContext().get("MiDashboardStandalone")))
+            if (Boolean.TRUE.equals(component(ui).getRelatedContext().get("MiDashboardStandalone"))
+                    && !(model instanceof Shortcuts))
                 result.remove("shortcuts");
             if (!"views".equals(mode(ui))) result.removeIf(key -> key.startsWith(PhoenixV51.PREFIX));
             else {
@@ -791,14 +826,15 @@ public final class DashboardV51 {
         }
         if ("reset".equals(page)) return Arrays.asList("cancel", "confirm");
         List<String> result = new ArrayList<>(Arrays.asList("presentation", "sections", "shortcuts"));
-        if (Boolean.TRUE.equals(component(ui).getRelatedContext().get("MiDashboardStandalone")))
+        if (Boolean.TRUE.equals(component(ui).getRelatedContext().get("MiDashboardStandalone"))
+                && !(model instanceof Shortcuts))
             result.remove("shortcuts");
         if ("views".equals(mode(ui))) result.add("views");
         result.addAll(Arrays.asList("batch", "refresh", "reset"));
         return result;
     }
 
-    public static String settingText(Object ui, String page, String key, MenuModel model) throws Exception {
+    public static String settingText(Object ui, String page, String key, Object model) throws Exception {
         if (key == null) return "";
         boolean gemstone = ui instanceof ZPseudoComp && Boolean.TRUE.equals(
                 component(ui).getRelatedContext().get("MiDashboardStandalone"));
@@ -816,10 +852,14 @@ public final class DashboardV51 {
         if ("shortcuts".equals(page) && "add".equals(key)) return "Add shortcut (maximum 8)";
         if ("shortcuts".equals(page) || "add".equals(page)) {
             if (!choices(model).contains(key)) return "Unavailable shortcut - OK to remove";
+            if (model instanceof Shortcuts)
+                return ((Shortcuts) model).listLabel(key)
+                        + ("add".equals(page) && shortcuts(ui, model).contains(key) ? " [selected]" : "");
             if ("Theme".equals(key))
                 return "Theme..." + ("add".equals(page) && shortcuts(ui, model).contains(key) ? " [selected]" : "");
-            String parent = model.parent(key);
-            return ("Root".equals(parent) ? "" : model.label(parent) + " > ") + model.label(key)
+            MenuModel menu = (MenuModel) model;
+            String parent = menu.parent(key);
+            return ("Root".equals(parent) ? "" : menu.label(parent) + " > ") + menu.label(key)
                     + ("add".equals(page) && shortcuts(ui, model).contains(key) ? " [selected]" : "");
         }
         if (gemstone && "views".equals(key)) return "Phoenix views and Gemstone flows: selection";
@@ -856,7 +896,7 @@ public final class DashboardV51 {
         }
     }
 
-    public static String change(Object ui, String page, String key, MenuModel model, int direction)
+    public static String change(Object ui, String page, String key, Object model, int direction)
             throws Exception {
         if ("sections".equals(page)) {
             if (!sections(ui).contains(key)) throw new IllegalArgumentException("Unknown dashboard section: " + key);

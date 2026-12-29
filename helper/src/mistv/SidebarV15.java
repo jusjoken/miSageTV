@@ -12,12 +12,11 @@ public final class SidebarV15 {
 
     public static List<String> nodes(MenuModel model, String level) {
         if (model != null && SETTINGS.equals(level))
-            return new ArrayList<>(Arrays.asList("Refresh Menus", "Sidebar Options", "Appearance"));
+            return new ArrayList<>(Arrays.asList("Sidebar Options", "Appearance"));
         List<String> nodes = Sidebar.nodes(model, level);
         if (model != null && model.parent("Appearance").equals(level)) {
             int position = nodes.indexOf("Appearance");
             nodes.remove("Appearance");
-            nodes.remove("Refresh Menus");
             nodes.add(position, SETTINGS);
         }
         return nodes;
@@ -43,7 +42,7 @@ public final class SidebarV15 {
 
     public static String parent(MenuModel model, String level) {
         if (SETTINGS.equals(level)) return model.parent("Appearance");
-        if ("Appearance".equals(level) || "Sidebar Options".equals(level) || "Refresh Menus".equals(level))
+        if ("Appearance".equals(level) || "Sidebar Options".equals(level))
             return SETTINGS;
         return model.parent(level);
     }

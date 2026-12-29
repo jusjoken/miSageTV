@@ -11,15 +11,24 @@ public final class GemstoneRailV9 {
             throw new IllegalArgumentException("Sidebar requires a live UI component");
         ZPseudoComp ui = (ZPseudoComp) value;
         Catbert.Context context = new Catbert.Context(ui.getUIMgr());
+        // An action runs straight from the collapsed rail; a menu opens the sidebar inside it.
+        if (key != null) {
+            Object model = GemstoneSidebarV8.create(ui);
+            GemstoneSidebarV8.level(model, key);
+            if (!GemstoneSidebarV8.group(model, key)) {
+                GemstoneSidebarV8.activate(model, key);
+                return;
+            }
+        }
         context.setLocal("MiGemRailKey", key);
-        Catbert.evaluateExpression("AddGlobalContext(\"MiGemSidebarFocus\",MiGemRailKey)", context, ui, null);
+        Catbert.evaluateExpression("AddGlobalContext(\"MiGemSidebarLevel\",MiGemRailKey)", context, ui, null);
         boolean opened = false;
         try {
             GemstoneSidebarV8.openSidebar(ui);
             opened = true;
         } finally {
             if (!opened)
-                Catbert.evaluateExpression("AddGlobalContext(\"MiGemSidebarFocus\",null)", context, ui, null);
+                Catbert.evaluateExpression("AddGlobalContext(\"MiGemSidebarLevel\",null)", context, ui, null);
         }
     }
 

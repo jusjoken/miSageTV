@@ -30,7 +30,7 @@ public final class SidebarThemeV50Test {
         String setup = model.parent("Appearance");
         List<String> original = model.items(setup);
         List<String> settings = DashboardV50.nodes(model, "Sidebar settings");
-        check(settings.equals(Arrays.asList("Refresh Menus", "Sidebar Options", "Theme")),
+        check(settings.equals(Arrays.asList("Sidebar Options", "Theme")),
                 "Theme shortcut must replace Appearance, not add a second appearance system");
         check(!DashboardV50.nodes(model, setup).contains("Appearance")
                 && DashboardV50.nodes(model, setup).contains("Dashboard settings"),
@@ -45,7 +45,7 @@ public final class SidebarThemeV50Test {
                 "Theme must be available to sidebar and configurable dashboard shortcuts");
         settings.clear();
         check(model.items(setup).equals(original)
-                && DashboardV50.nodes(model, "Sidebar settings").size() == 3,
+                && DashboardV50.nodes(model, "Sidebar settings").size() == 2,
                 "Theme shortcut mutated the native menu model");
         check(DashboardV50.nodes(null, "Root").equals(Sidebar.nodes(null, "Root"))
                 && !DashboardV50.group(null, "Theme") && DashboardV50.choices(null).isEmpty(),

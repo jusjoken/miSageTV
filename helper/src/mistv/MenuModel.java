@@ -84,12 +84,10 @@ public final class MenuModel {
         if (!entries.containsKey(setupKey)) setupKey = ROOT;
         if (!entries.containsKey(tvKey)) tvKey = "Home";
         addBuiltin("Appearance", setupKey);
-        addBuiltin("Refresh Menus", setupKey);
         addBuiltin("Dark", "Appearance");
         addBuiltin("Light", "Appearance");
         addBuiltin("SageTV", "Appearance");
         addBuiltin("Classic Home", ROOT);
-        addBuiltin("Standard STV", ROOT);
     }
 
     private void index(Widget widget, Map<String, Widget> index, Set<Widget> seen) {
@@ -284,7 +282,7 @@ public final class MenuModel {
         if ("Light".equals(label)) return "sun";
         if ("SageTV".equals(label)) return "monitor";
         if ("Classic Home".equals(label)) return "layout-dashboard";
-        if ("Standard STV".equals(label) || "Refresh Menus".equals(label)) return "undo-2";
+        if ("Standard STV".equals(label)) return "undo-2";
         if (label.contains("Guide")) return "calendar-days";
         if (label.contains("Schedule")) return "calendar-clock";
         if (label.contains("Record")) return "list-video";

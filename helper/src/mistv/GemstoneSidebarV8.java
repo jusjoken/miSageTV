@@ -78,6 +78,14 @@ public final class GemstoneSidebarV8 {
     }
     public static String focus(Object value) { return nodes(value, "Root").get(0); }
 
+    /** Load every ancestor of a nested menu key so it can be shown or dispatched directly. */
+    public static String level(Object value, String key) {
+        if (key == null) return "Root";
+        for (int slash = key.indexOf('/'); slash > 0; slash = key.indexOf('/', slash + 1))
+            nodes(value, key.substring(0, slash));
+        return key;
+    }
+
     public static void activate(Object value, String key) throws Exception {
         Model model = model(value);
         if (!DASHBOARD.equals(key)) {
